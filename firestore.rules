@@ -17,9 +17,23 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    // Communities
+    match /communities/{communityId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+    }
+
+    // Posts
+    match /posts/{postId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+    }
+
     // Everything else is locked for now.
-    // We'll add communities, posts, comments, etc.
-    // as we build them.
+    // We'll add comments, etc. as we build them.
     match /{document=**} {
       allow read, write: if false;
     }
