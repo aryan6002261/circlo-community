@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Circlo — Global Community Network</title>
+  <title>Circlo — Global AI-Powered Community</title>
   <link rel="icon" type="image/png" href="./public/icons/icon-192.png">
 
   <!-- Bootstrap 5.3.3 CSS -->
@@ -19,19 +19,19 @@
   <!-- 1. LOGIN / AUTHENTICATION SCREEN (Shown when not logged in)              -->
   <!-- ========================================================================= -->
   <div id="auth-screen" class="auth-container">
-    <div class="card auth-card bg-white p-4 p-md-5">
+    <div class="card auth-card bg-body p-4 p-md-5">
       
       <!-- Brand Logo & Header -->
       <div class="text-center mb-4">
         <div class="auth-logo-badge mb-3">◈</div>
-        <h2 class="fw-bold text-dark mb-1">Circlo</h2>
-        <p class="text-secondary small">Connect with communities around the world in real-time</p>
+        <h2 class="fw-bold mb-1">Circlo</h2>
+        <p class="text-secondary small">Global AI-Powered Community Network</p>
       </div>
 
-      <!-- Protocol Notice for file:// (Helpful user guidance) -->
+      <!-- Protocol Notice for file:// (Helpful guidance) -->
       <div id="file-protocol-warning" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert">
         <i class="bi bi-info-circle-fill me-1"></i>
-        <strong>Local File Detected:</strong> Google OAuth popups require an HTTP/HTTPS address (like Vercel or localhost) due to browser security restrictions on <code>file:///</code>. You can deploy to Vercel for Gmail sign-in, or use <strong>Guest Mode</strong> below to test right now!
+        <strong>Local File Detected:</strong> Google OAuth requires an HTTP/HTTPS domain (like Vercel or localhost) due to browser security restrictions on <code>file:///</code>. You can deploy to Vercel for Gmail sign-in, or click <strong>Guest Access</strong> below to test immediately!
       </div>
 
       <!-- Auth Error Notification Alert -->
@@ -57,7 +57,7 @@
       <!-- Divider -->
       <div class="position-relative text-center my-3">
         <hr class="text-secondary opacity-25">
-        <span class="position-absolute top-50 start-50 translate-middle bg-white px-2 small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">or</span>
+        <span class="position-absolute top-50 start-50 translate-middle bg-body px-2 small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">or</span>
       </div>
 
       <!-- Email / Password Authentication Form -->
@@ -86,10 +86,13 @@
         </button>
       </div>
 
-      <!-- Instant Guest / Local Demo Access -->
-      <div class="text-center pt-2 border-top">
+      <!-- Guest Access Option -->
+      <div class="text-center pt-2 border-top d-flex justify-content-between align-items-center">
         <button id="guest-login-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1">
-          <i class="bi bi-person-badge me-1"></i> Quick Guest / Demo Access
+          <i class="bi bi-person-badge me-1"></i> Preview as Guest
+        </button>
+        <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none small" data-bs-toggle="modal" data-bs-target="#adminLoginModal">
+          <i class="bi bi-shield-lock me-1"></i> Admin Portal
         </button>
       </div>
 
@@ -103,17 +106,18 @@
   <div id="app-screen" class="d-none">
 
     <!-- Top Navigation Bar -->
-    <header class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-2">
+    <header class="navbar navbar-expand-lg bg-body border-bottom sticky-top py-2 shadow-sm">
       <div class="container-fluid px-lg-4">
         
         <!-- Brand Logo & Identity -->
-        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark fs-4 me-4" href="#" onclick="switchCommunity('all'); return false;">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 me-3" href="#" onclick="switchCommunity('all'); return false;">
           <span class="brand-icon">◈</span>
           <span>Circlo</span>
+          <span class="badge bg-primary-subtle text-primary border rounded-pill d-none d-sm-inline" style="font-size: 0.68rem;">AI GLOBAL</span>
         </a>
 
         <!-- Global Search Bar -->
-        <div class="search-input-group flex-grow-1 mx-2 mx-md-4" style="max-width: 480px;">
+        <div class="search-input-group flex-grow-1 mx-2 mx-md-4" style="max-width: 440px;">
           <div class="input-group">
             <span class="input-group-text bg-transparent border-0 text-muted ps-3">
               <i class="bi bi-search"></i>
@@ -122,18 +126,35 @@
               id="global-search-input" 
               type="text" 
               class="form-control border-0 rounded-pill py-2 ps-1" 
-              placeholder="Search posts, topics, communities..."
+              placeholder="Search posts, topics, AI bots..."
             >
           </div>
         </div>
 
-        <!-- Right Action Controls & User Profile -->
+        <!-- Navigation Action Buttons & User Menu -->
         <div class="d-flex align-items-center gap-2">
           
+          <!-- AI Mode Trigger -->
+          <button class="btn btn-outline-primary rounded-pill px-3 py-2 fw-medium d-flex align-items-center gap-2 shadow-sm" onclick="openAiModeModal()" title="AI Mode & Roleplay Lounge">
+            <i class="bi bi-stars"></i>
+            <span class="d-none d-md-inline">AI Mode</span>
+          </button>
+
+          <!-- Minigames Trigger -->
+          <button class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-medium d-none d-sm-flex align-items-center gap-2" onclick="openMinigamesModal()" title="Arcade & Cyber Riddles">
+            <i class="bi bi-controller"></i>
+            <span class="d-none d-lg-inline">Arcade</span>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button id="theme-toggle-btn" class="btn btn-light rounded-circle p-2" title="Toggle Dark Mode" style="width: 40px; height: 40px;">
+            <i id="theme-toggle-icon" class="bi bi-moon-stars-fill text-secondary"></i>
+          </button>
+
           <!-- Create Post Trigger -->
           <button class="btn btn-primary rounded-pill px-3 py-2 fw-medium shadow-sm d-flex align-items-center gap-2" onclick="openCreatePostModal()">
             <i class="bi bi-plus-lg"></i>
-            <span class="d-none d-sm-inline">Create Post</span>
+            <span class="d-none d-sm-inline">Post</span>
           </button>
 
           <!-- User Profile Dropdown -->
@@ -141,23 +162,40 @@
             <button class="btn btn-light rounded-pill p-1 ps-2 pe-3 d-flex align-items-center gap-2 border" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <img id="nav-user-avatar" src="https://api.dicebear.com/7.x/initials/svg?seed=User" class="rounded-circle border" width="32" height="32" alt="Profile">
               <span id="nav-user-name" class="fw-semibold small text-truncate d-none d-md-inline" style="max-width: 120px;">Explorer</span>
+              <span class="admin-status-indicator badge bg-danger text-white rounded-pill d-none" style="font-size: 0.65rem;">ADMIN</span>
               <i class="bi bi-chevron-down text-muted small"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2 p-2" style="min-width: 220px;">
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2 p-2" style="min-width: 240px;">
               <li class="px-3 py-2 border-bottom mb-1">
-                <div class="fw-bold text-dark text-truncate" id="nav-user-email">user@circlo.world</div>
-                <div class="small text-success d-flex align-items-center gap-1">
+                <div class="fw-bold text-truncate" id="nav-user-email">user@circlo.world</div>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <span id="nav-guest-indicator" class="badge bg-warning text-dark rounded-pill d-none">Guest Mode</span>
                   <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">● Online Worldwide</span>
                 </div>
               </li>
               <li>
-                <button class="dropdown-item rounded-2 d-flex align-items-center gap-2 py-2" onclick="openCreateCommunityModal()">
+                <button class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2" onclick="openEditProfileModal()">
+                  <i class="bi bi-person-gear text-primary"></i> Customize Profile
+                </button>
+              </li>
+              <li>
+                <button class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2" onclick="openCreateCommunityModal()">
                   <i class="bi bi-plus-circle text-primary"></i> Create Community
+                </button>
+              </li>
+              <li>
+                <button class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2" onclick="openAiModeModal()">
+                  <i class="bi bi-robot text-info"></i> AI Roleplay Lounge
+                </button>
+              </li>
+              <li>
+                <button class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2" data-bs-toggle="modal" data-bs-target="#adminLoginModal">
+                  <i class="bi bi-shield-lock text-danger"></i> Admin Mode
                 </button>
               </li>
               <li><hr class="dropdown-divider"></li>
               <li>
-                <button id="logout-btn" class="dropdown-item rounded-2 text-danger d-flex align-items-center gap-2 py-2">
+                <button id="logout-btn" class="dropdown-item rounded-3 text-danger d-flex align-items-center gap-2 py-2">
                   <i class="bi bi-box-arrow-right"></i> Sign Out
                 </button>
               </li>
@@ -171,7 +209,7 @@
 
 
     <!-- Main Page Layout (3-Column Grid) -->
-    <main class="container-fluid px-lg-4 py-4">
+    <main class="container-fluid px-lg-4 py-3">
       <div class="row g-4">
 
         <!-- LEFT SIDEBAR: Navigation & Communities List -->
@@ -179,7 +217,7 @@
           <div class="position-sticky" style="top: 85px;">
             
             <!-- Quick Navigation Pills -->
-            <div class="card border-0 bg-white rounded-4 shadow-sm p-3 mb-3">
+            <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
               <div class="nav flex-column gap-1">
                 <button 
                   id="nav-all-posts"
@@ -190,7 +228,7 @@
                   <span>Global Feed</span>
                 </button>
 
-                <!-- Trigger for Global Chat modal or view -->
+                <!-- Trigger for Global Chat offcanvas -->
                 <button 
                   class="btn text-start d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-medium text-secondary"
                   data-bs-toggle="offcanvas" 
@@ -200,21 +238,40 @@
                   <span>Live Global Chat</span>
                   <span class="badge bg-success-subtle text-success rounded-pill ms-auto">LIVE</span>
                 </button>
+
+                <!-- Trigger for AI Roleplay -->
+                <button 
+                  class="btn text-start d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-medium text-secondary"
+                  onclick="openAiModeModal()"
+                >
+                  <i class="bi bi-stars text-info fs-5"></i>
+                  <span>AI Roleplay</span>
+                  <span class="badge bg-info-subtle text-info rounded-pill ms-auto">5 Bots</span>
+                </button>
+
+                <!-- Trigger for Minigames -->
+                <button 
+                  class="btn text-start d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-medium text-secondary"
+                  onclick="openMinigamesModal()"
+                >
+                  <i class="bi bi-joystick text-warning fs-5"></i>
+                  <span>Arcade Games</span>
+                </button>
               </div>
             </div>
 
-            <!-- Communities Explorer Card -->
-            <div class="card border-0 bg-white rounded-4 shadow-sm p-3">
+            <!-- Public Communities List -->
+            <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
               <div class="d-flex align-items-center justify-content-between mb-3 px-2">
-                <span class="text-uppercase small fw-bold text-muted">Communities</span>
+                <span class="text-uppercase small fw-bold text-muted">Public Communities</span>
                 <button class="btn btn-sm btn-light rounded-circle text-primary" onclick="openCreateCommunityModal()" title="Create Community">
                   <i class="bi bi-plus-lg"></i>
                 </button>
               </div>
 
               <!-- Real-time list of Communities from Firestore -->
-              <div id="sidebar-communities-list" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
-                <div class="text-center py-3 text-muted small">Loading communities...</div>
+              <div id="sidebar-communities-list" class="list-group list-group-flush" style="max-height: 380px; overflow-y: auto;">
+                <div class="text-center py-3 text-muted small">Loading public communities...</div>
               </div>
 
               <div class="pt-3 border-top mt-2">
@@ -224,22 +281,91 @@
               </div>
             </div>
 
+            <!-- Daily Social Quests Card -->
+            <div class="card border-0 bg-body rounded-4 shadow-sm p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-bold text-uppercase text-muted">Daily Social Quests</span>
+                <span id="user-level-badge" class="badge bg-warning text-dark rounded-pill">Lvl 1</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-secondary">Progress</span>
+                <span id="user-xp-badge" class="fw-bold text-primary">120 XP</span>
+              </div>
+              <div class="progress mb-3" style="height: 6px;">
+                <div id="quest-progress-bar" class="progress-bar bg-primary" role="progressbar" style="width: 60%;" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
+              <ul class="list-unstyled small mb-0 d-grid gap-2">
+                <li class="d-flex align-items-center gap-2">
+                  <i id="quest-check-chat" class="bi bi-circle text-muted fs-6"></i>
+                  <span>Say Hello in Live Chat (+40 XP)</span>
+                </li>
+                <li class="d-flex align-items-center gap-2">
+                  <i id="quest-check-mediaPost" class="bi bi-circle text-muted fs-6"></i>
+                  <span>Publish Media Post (+80 XP)</span>
+                </li>
+                <li class="d-flex align-items-center gap-2">
+                  <i id="quest-check-aiChat" class="bi bi-circle text-muted fs-6"></i>
+                  <span>Chat with an AI Persona (+60 XP)</span>
+                </li>
+                <li class="d-flex align-items-center gap-2">
+                  <i id="quest-check-instantStatus" class="bi bi-circle text-muted fs-6"></i>
+                  <span>Share Instant Status (+30 XP)</span>
+                </li>
+                <li class="d-flex align-items-center gap-2">
+                  <i id="quest-check-minigame" class="bi bi-circle text-muted fs-6"></i>
+                  <span>Play a Minigame (+50 XP)</span>
+                </li>
+              </ul>
+            </div>
+
           </div>
         </aside>
 
 
-        <!-- CENTER COLUMN: Feed Header, Banner, & Real-time Posts -->
+        <!-- CENTER COLUMN: Stories, Status Ticker, Banner & Posts -->
         <section class="col-12 col-md-8 col-lg-6">
           
-          <!-- Dynamic Community Banner / Welcome -->
+          <!-- Decentralized Votekick Banner (Shown when active) -->
+          <div id="active-votekick-banner" class="d-none"></div>
+
+          <!-- 1. Stories Tray -->
+          <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="small fw-bold text-uppercase text-muted">Stories</span>
+              <button class="btn btn-sm btn-link text-primary p-0 text-decoration-none small" onclick="openCreateStoryModal()">
+                + Share Story
+              </button>
+            </div>
+            <div id="stories-tray-container" class="stories-scroll-container d-flex gap-3 py-1">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- 2. Instant Mode Status Ticker -->
+          <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning-subtle text-warning p-1 rounded-circle">⚡</span>
+                <span class="small fw-bold text-uppercase text-muted">Instant Mode: What are you doing?</span>
+              </div>
+              <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" data-bs-toggle="modal" data-bs-target="#instantStatusModal">
+                Set Status
+              </button>
+            </div>
+            <div id="instant-status-ticker" class="instant-status-ticker d-flex gap-2">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- 3. Dynamic Community Header Banner -->
           <div id="community-header-banner"></div>
 
-          <!-- Quick Post Composer Prompt Box -->
-          <div class="card border-0 bg-white rounded-4 p-3 shadow-sm mb-4">
+          <!-- 4. Quick Post Composer Prompt Box -->
+          <div class="card border-0 bg-body rounded-4 p-3 shadow-sm mb-3">
             <div class="d-flex align-items-center gap-3">
               <img id="post-author-avatar" src="https://api.dicebear.com/7.x/initials/svg?seed=User" class="rounded-circle border" width="40" height="40" alt="Avatar">
               <button class="btn btn-light rounded-pill flex-grow-1 text-start text-muted px-4 py-2 border-0" onclick="openCreatePostModal()">
-                What's on your mind? Share with the world...
+                Share images, videos, audio notes, or ideas...
               </button>
               <button class="btn btn-primary rounded-circle" style="width: 40px; height: 40px;" onclick="openCreatePostModal()">
                 <i class="bi bi-pencil-fill"></i>
@@ -247,7 +373,7 @@
             </div>
           </div>
 
-          <!-- Real-time Posts Feed (No dummy messages) -->
+          <!-- 5. Real-time Posts Feed (No dummy messages) -->
           <div id="posts-feed-container">
             <div class="text-center py-5">
               <div class="spinner-border text-primary" role="status"></div>
@@ -258,20 +384,20 @@
         </section>
 
 
-        <!-- RIGHT SIDEBAR: Live Global Chat & Network Status -->
+        <!-- RIGHT SIDEBAR: Live Global Chat & Public AI Bots -->
         <aside class="col-12 col-lg-3 d-none d-lg-block">
           <div class="position-sticky" style="top: 85px;">
             
             <!-- Global Live Chat Widget Card -->
-            <div class="card border-0 bg-white rounded-4 shadow-sm p-3 mb-4">
+            <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
               <div class="d-flex align-items-center justify-content-between mb-3 px-1">
                 <div class="d-flex align-items-center gap-2">
                   <span class="badge bg-success-subtle text-success p-2 rounded-circle">
                     <span class="visually-hidden">Online</span>
                   </span>
-                  <h6 class="fw-bold mb-0">Live Global Chat</h6>
+                  <h6 class="fw-bold mb-0">Global Live Chat</h6>
                 </div>
-                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Worldwide</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill">3 AI Bots Active</span>
               </div>
 
               <!-- Live chat messages container -->
@@ -287,25 +413,39 @@
                 <input 
                   type="text" 
                   id="global-chat-input" 
-                  class="form-control form-control-sm rounded-pill bg-light border-0 px-3" 
-                  placeholder="Say something to the world..." 
+                  class="form-control form-control-sm rounded-pill bg-body-tertiary border-0 px-3" 
+                  placeholder="Say something to the world or @CircloBot..." 
                   required
                 >
                 <button type="submit" class="btn btn-primary btn-sm rounded-circle px-2 py-1">
                   <i class="bi bi-send-fill"></i>
                 </button>
               </form>
+              <div class="small text-muted mt-2" style="font-size: 0.72rem;">
+                💡 Try typing <code>@CircloBot</code>, <code>@ByteVibe</code>, or <code>@EchoBard</code>!
+              </div>
             </div>
 
-            <!-- Global Platform Info -->
-            <div class="card border-0 bg-white rounded-4 shadow-sm p-3">
-              <h6 class="fw-bold text-dark mb-2">About Circlo</h6>
-              <p class="small text-muted mb-3">
-                A real-time global community platform powered by Cloud Firestore and Bootstrap. Users from across the globe connect, post, and share in real time.
-              </p>
-              <div class="d-flex align-items-center justify-content-between text-muted small pt-2 border-top">
-                <span>🟢 Network Active</span>
-                <span>v1.0.0</span>
+            <!-- AI Roleplay Quick Card -->
+            <div class="card border-0 bg-body rounded-4 shadow-sm p-3 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="fs-4">🧙‍♂️</span>
+                <div>
+                  <h6 class="fw-bold mb-0">AI Mode & Roleplay</h6>
+                  <span class="small text-muted">Gandalf, Nova-7, Luna & more</span>
+                </div>
+              </div>
+              <p class="small text-muted mb-2">Engage in interactive 1-on-1 roleplay scenarios with custom AI personas.</p>
+              <button class="btn btn-outline-primary btn-sm w-100 rounded-pill" onclick="openAiModeModal()">
+                <i class="bi bi-stars me-1"></i> Enter AI Lounge
+              </button>
+            </div>
+
+            <!-- Admin Shortcut Indicator -->
+            <div class="admin-status-indicator card border-danger bg-danger-subtle rounded-4 p-3 d-none">
+              <div class="d-flex align-items-center justify-content-between">
+                <strong class="text-danger small">👑 Admin Mode Active</strong>
+                <button class="btn btn-danger btn-sm rounded-pill py-0 px-2" onclick="openAdminControlModal()">Control Panel</button>
               </div>
             </div>
 
@@ -321,7 +461,7 @@
   <!-- ========================================================================= -->
   <!-- 3. MOBILE OFFCANVAS FOR GLOBAL LIVE CHAT                                 -->
   <!-- ========================================================================= -->
-  <div class="offcanvas offcanvas-end rounded-start-4" tabindex="-1" id="globalChatOffcanvas" aria-labelledby="globalChatOffcanvasLabel">
+  <div class="offcanvas offcanvas-end rounded-start-4 bg-body" tabindex="-1" id="globalChatOffcanvas" aria-labelledby="globalChatOffcanvasLabel">
     <div class="offcanvas-header border-bottom">
       <h5 class="offcanvas-title fw-bold" id="globalChatOffcanvasLabel">
         <i class="bi bi-chat-quote-fill text-success me-2"></i>Live Global Chat
@@ -329,7 +469,7 @@
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-3">
-      <p class="text-muted small mb-2">Messages are synchronized in real-time across the world.</p>
+      <p class="text-muted small mb-2">Real-time worldwide sync with @CircloBot, @ByteVibe, and @EchoBard.</p>
       <div id="chat-messages-container-mobile" class="flex-grow-1 overflow-auto mb-3" style="min-height: 250px;">
         <!-- Syncs with chat -->
       </div>
@@ -338,7 +478,7 @@
         <input 
           type="text" 
           id="global-chat-input-mobile" 
-          class="form-control rounded-pill bg-light border-0 px-3" 
+          class="form-control rounded-pill bg-body-tertiary border-0 px-3" 
           placeholder="Say something to the world..." 
           required
         >
@@ -351,13 +491,13 @@
 
 
   <!-- ========================================================================= -->
-  <!-- 4. MODALS (Create Post & Create Community)                                -->
+  <!-- 4. MODALS & FEATURE SUITE                                                 -->
   <!-- ========================================================================= -->
 
-  <!-- Modal: Create Post -->
+  <!-- Modal: Create Post (with Image, Video, Audio) -->
   <div class="modal fade" id="createPostModal" tabindex="-1" aria-labelledby="createPostModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
         <div class="modal-header border-bottom px-4 pt-4 pb-3">
           <h5 class="modal-title fw-bold" id="createPostModalLabel">
             <i class="bi bi-pencil-square text-primary me-2"></i>Create New Post
@@ -374,12 +514,39 @@
             </div>
             <div class="mb-3">
               <label for="post-title-input" class="form-label small fw-semibold text-secondary">Title</label>
-              <input type="text" class="form-control rounded-3" id="post-title-input" placeholder="Give your post an interesting title..." required>
+              <input type="text" class="form-control rounded-3" id="post-title-input" placeholder="Give your post an engaging title..." required>
             </div>
             <div class="mb-3">
               <label for="post-content-input" class="form-label small fw-semibold text-secondary">Content</label>
-              <textarea class="form-control rounded-3" id="post-content-input" rows="4" placeholder="What's happening? Share details, thoughts, or questions..." required></textarea>
+              <textarea class="form-control rounded-3" id="post-content-input" rows="4" placeholder="What's happening? Share ideas, details, questions, or lore..." required></textarea>
             </div>
+            
+            <!-- Media Attachment Options -->
+            <div class="p-3 bg-body-tertiary rounded-3 mb-3 border">
+              <label class="form-label small fw-semibold text-secondary d-flex align-items-center gap-1 mb-2">
+                <i class="bi bi-paperclip"></i> Media Attachment (Image, Video, Audio)
+              </label>
+              <div class="row g-2 mb-2">
+                <div class="col-4">
+                  <select class="form-select form-select-sm rounded-3" id="post-media-type">
+                    <option value="none">No Media</option>
+                    <option value="image">🖼️ Image</option>
+                    <option value="video">🎬 Video</option>
+                    <option value="audio">🎵 Audio</option>
+                  </select>
+                </div>
+                <div class="col-8">
+                  <input type="url" class="form-control form-control-sm rounded-3" id="post-media-url" placeholder="Paste image/video/audio link...">
+                </div>
+              </div>
+              <div class="small text-muted" style="font-size: 0.72rem;">
+                💡 Quick Presets: 
+                <a href="#" class="text-decoration-none" onclick="document.getElementById('post-media-type').value='image'; document.getElementById('post-media-url').value='https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80'; return false;">Tech Photo</a> • 
+                <a href="#" class="text-decoration-none" onclick="document.getElementById('post-media-type').value='audio'; document.getElementById('post-media-url').value='https://actions.google.com/sounds/v1/weather/rain_heavy.ogg'; return false;">Chill Rain Audio</a> •
+                <a href="#" class="text-decoration-none" onclick="document.getElementById('post-media-type').value='video'; document.getElementById('post-media-url').value='https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'; return false;">Sample Video</a>
+              </div>
+            </div>
+
           </div>
           <div class="modal-footer border-top px-4 py-3">
             <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
@@ -395,10 +562,10 @@
   <!-- Modal: Create Community -->
   <div class="modal fade" id="createCommunityModal" tabindex="-1" aria-labelledby="createCommunityModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
         <div class="modal-header border-bottom px-4 pt-4 pb-3">
           <h5 class="modal-title fw-bold" id="createCommunityModalLabel">
-            <i class="bi bi-plus-circle text-primary me-2"></i>Create a New Community
+            <i class="bi bi-plus-circle text-primary me-2"></i>Create Public Community
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -406,21 +573,21 @@
           <div class="modal-body px-4 py-3">
             <div class="mb-3">
               <label for="community-name-input" class="form-label small fw-semibold text-secondary">Community Name</label>
-              <input type="text" class="form-control rounded-3" id="community-name-input" placeholder="e.g. Artificial Intelligence, Photography" required>
+              <input type="text" class="form-control rounded-3" id="community-name-input" placeholder="e.g. Science Frontiers, Indie Cinema" required>
             </div>
             <div class="mb-3">
-              <label for="community-icon-input" class="form-label small fw-semibold text-secondary">Icon / Emoji</label>
-              <input type="text" class="form-control rounded-3" id="community-icon-input" placeholder="e.g. 🤖, 📸, 🚀" maxlength="4" value="🌐">
+              <label for="community-icon-input" class="form-label small fw-semibold text-secondary">Emoji Icon</label>
+              <input type="text" class="form-control rounded-3" id="community-icon-input" placeholder="e.g. 🔬, 🍿, 🎨" maxlength="4" value="🌐">
             </div>
             <div class="mb-3">
               <label for="community-desc-input" class="form-label small fw-semibold text-secondary">Description</label>
-              <textarea class="form-control rounded-3" id="community-desc-input" rows="3" placeholder="What is this community about?"></textarea>
+              <textarea class="form-control rounded-3" id="community-desc-input" rows="3" placeholder="What is this community's theme?"></textarea>
             </div>
           </div>
           <div class="modal-footer border-top px-4 py-3">
             <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
             <button type="submit" class="btn btn-primary rounded-pill px-4 fw-medium">
-              Create Community
+              Launch Community
             </button>
           </div>
         </form>
@@ -428,15 +595,368 @@
     </div>
   </div>
 
+  <!-- Modal: Set Instant Status -->
+  <div class="modal fade" id="instantStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h6 class="modal-title fw-bold">⚡ What are you doing?</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="instant-status-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small text-muted">Activity Emoji</label>
+              <select class="form-select rounded-3" id="instant-emoji-select">
+                <option value="🎧">🎧 Listening to music</option>
+                <option value="💻">💻 Coding / Building</option>
+                <option value="☕">☕ Drinking coffee/tea</option>
+                <option value="🎮">🎮 Gaming</option>
+                <option value="📚">📚 Reading / Studying</option>
+                <option value="🍕">🍕 Eating good food</option>
+                <option value="🚀">🚀 Shipping something</option>
+                <option value="✨">✨ Vibing</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small text-muted">Details (Quick 1-liner)</label>
+              <input type="text" class="form-control rounded-3" id="instant-text-input" placeholder="e.g. debugging layout on Chrome" maxlength="60" required>
+            </div>
+          </div>
+          <div class="modal-footer border-top py-2">
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 w-100">Broadcast Status</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
-  <!-- Toast Notification Container (for real-time feedback) -->
+  <!-- Modal: Create Story -->
+  <div class="modal fade" id="createStoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h5 class="modal-title fw-bold">✨ Share a Story</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="create-story-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small text-muted">Story Message / Caption</label>
+              <textarea class="form-control rounded-3" id="story-caption-input" rows="3" placeholder="What's your story of the day?" required></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small text-muted">Background Gradient Theme</label>
+              <select class="form-select rounded-3" id="story-gradient-select">
+                <option value="linear-gradient(135deg, #4f46e5, #7c3aed)">Royal Indigo</option>
+                <option value="linear-gradient(135deg, #06b6d4, #3b82f6)">Neon Cyan</option>
+                <option value="linear-gradient(135deg, #ec4899, #f43f5e)">Sunset Pink</option>
+                <option value="linear-gradient(135deg, #10b981, #059669)">Emerald Matrix</option>
+                <option value="linear-gradient(135deg, #f59e0b, #d97706)">Golden Amber</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer border-top py-2">
+            <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Publish Story</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Story Fullscreen Viewer -->
+  <div class="modal fade" id="storyViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 overflow-hidden shadow-lg text-white" id="story-viewer-canvas" style="min-height: 440px; background: linear-gradient(135deg, #4f46e5, #7c3aed);">
+        <div class="p-3 d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <img id="story-viewer-avatar" src="" class="rounded-circle border" width="36" height="36" alt="">
+            <div>
+              <strong id="story-viewer-author" class="d-block small">Author</strong>
+              <span id="story-viewer-time" class="small text-white-50" style="font-size: 0.7rem;">Time</span>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="d-flex align-items-center justify-content-center p-4 text-center my-auto">
+          <h4 id="story-viewer-caption" class="fw-bold mb-0" style="text-shadow: 0 2px 8px rgba(0,0,0,0.4);">Caption</h4>
+        </div>
+        <div class="p-3 text-center">
+          <button class="btn btn-sm btn-light bg-opacity-25 text-white rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: AI Mode & Roleplay Lounge -->
+  <div class="modal fade" id="aiModeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 rounded-4 shadow bg-body overflow-hidden">
+        <div class="modal-header border-bottom px-4 py-3">
+          <div class="d-flex align-items-center gap-3">
+            <img id="ai-persona-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=GandalfMage&backgroundColor=6366f1" class="rounded-circle border" width="44" height="44" alt="Persona">
+            <div>
+              <h5 class="modal-title fw-bold mb-0" id="ai-persona-name">Gandalf the Grey</h5>
+              <span class="small text-muted" id="ai-persona-title">Arch-Mage of Middle-earth</span>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <!-- Persona Selection Bar -->
+        <div class="bg-body-tertiary px-3 py-2 border-bottom d-flex gap-2 overflow-auto">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill ai-persona-pill active px-3" data-persona="gandalf" onclick="switchAiPersona('gandalf')">🧙‍♂️ Gandalf</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill ai-persona-pill px-3" data-persona="nova7" onclick="switchAiPersona('nova7')">🤖 Nova-7</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill ai-persona-pill px-3" data-persona="aristotle" onclick="switchAiPersona('aristotle')">🧠 Aristotle</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill ai-persona-pill px-3" data-persona="luna" onclick="switchAiPersona('luna')">🐱 Luna (Anime)</button>
+          <button class="btn btn-sm btn-outline-secondary rounded-pill ai-persona-pill px-3" data-persona="sherlock" onclick="switchAiPersona('sherlock')">🕵️ Sherlock</button>
+        </div>
+
+        <!-- AI Chat Messages -->
+        <div id="ai-persona-messages" class="p-4 overflow-auto" style="height: 380px;">
+          <!-- Loaded dynamically -->
+        </div>
+
+        <!-- AI Chat Input -->
+        <div class="modal-footer border-top p-3">
+          <form id="ai-persona-chat-form" class="w-100 d-flex gap-2">
+            <input type="text" id="ai-persona-input" class="form-control rounded-pill bg-body-tertiary border-0 px-3" placeholder="Speak to the persona..." required>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">
+              <i class="bi bi-send-fill me-1"></i> Send
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Votekick Initiation -->
+  <div class="modal fade" id="votekickModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h6 class="modal-title fw-bold text-danger">
+            <i class="bi bi-shield-slash me-1"></i> Decentralized Votekick
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="initiate-votekick-form">
+          <input type="hidden" id="votekick-target-id">
+          <div class="modal-body">
+            <p class="small text-muted mb-3">
+              Vote to suspend <strong id="votekick-target-name">@User</strong> for 24 hours. No moderators needed—community decisions are democratic!
+            </p>
+            <div class="mb-3">
+              <label class="form-label small text-muted">Violation Reason</label>
+              <select class="form-select rounded-3" id="votekick-reason-select">
+                <option value="Spam / Flooding feed">Spam / Flooding feed</option>
+                <option value="Inappropriate Media">Inappropriate Media</option>
+                <option value="Harassment / Toxicity">Harassment / Toxicity</option>
+                <option value="Bot Abuse">Bot Abuse</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer border-top py-2">
+            <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3">Call Votekick</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Guest Restriction Notice -->
+  <div class="modal fade" id="guestRestrictionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 shadow bg-body text-center p-4">
+        <div class="fs-1 text-primary mb-2">🔒</div>
+        <h5 class="fw-bold mb-1">Member Feature</h5>
+        <p class="small text-muted mb-3">
+          To protect the global community from spam, <span id="guest-restricted-action-name">posting and chatting</span> requires signing in with Google / Gmail.
+        </p>
+        <button class="btn btn-primary rounded-pill w-100 py-2 fw-medium mb-2" onclick="handleLogout()">
+          Sign In with Google
+        </button>
+        <button class="btn btn-light btn-sm rounded-pill text-muted" data-bs-dismiss="modal">Stay in Guest Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Login (Password: "circlo") -->
+  <div class="modal fade" id="adminLoginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h6 class="modal-title fw-bold text-danger">
+            <i class="bi bi-shield-lock me-1"></i> Admin Portal
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="admin-login-error" class="alert alert-danger py-1 px-2 small d-none mb-2"></div>
+          <div class="mb-3">
+            <label class="form-label small text-muted">Admin Access Password</label>
+            <input type="password" class="form-control rounded-3" id="admin-password-input" placeholder="Enter password (circlo)">
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2">
+          <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="admin-login-submit-btn" class="btn btn-danger btn-sm rounded-pill px-3">Unlock Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Dashboard Control Center -->
+  <div class="modal fade" id="adminDashboardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h5 class="modal-title fw-bold text-danger">
+            <i class="bi bi-shield-fill-check me-2"></i>Admin Moderation Control
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-3">You are authenticated as <strong>Circlo Administrator</strong>.</p>
+          <div class="d-grid gap-2">
+            <button class="btn btn-outline-danger text-start py-2 px-3 rounded-3" onclick="adminBroadcastAlert()">
+              <i class="bi bi-megaphone me-2"></i> Broadcast Global Announcement Alert
+            </button>
+            <button class="btn btn-outline-warning text-start py-2 px-3 rounded-3" onclick="localStorage.removeItem('circlo_active_votekick_state'); showToast('Active votekick reset!', 'info');">
+              <i class="bi bi-arrow-clockwise me-2"></i> Reset Active Votekicks
+            </button>
+            <button class="btn btn-outline-secondary text-start py-2 px-3 rounded-3" onclick="if(confirm('Clear local stories cache?')){localStorage.removeItem('circlo_stories_v1'); initStories(); showToast('Stories reset to defaults', 'info');}">
+              <i class="bi bi-trash me-2"></i> Reset Community Stories
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Profile Customizer (for Gmail users) -->
+  <div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom px-4 py-3">
+          <h5 class="modal-title fw-bold">🎨 Customize Your Profile</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="edit-profile-form">
+          <div class="modal-body px-4 py-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary">Display Name</label>
+              <input type="text" class="form-control rounded-3" id="profile-name-input" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary">Avatar Generation Style</label>
+              <select class="form-select rounded-3" id="profile-avatar-style">
+                <option value="keep">Keep Current Avatar</option>
+                <option value="bottts">🤖 Cyber Bot (Bottts)</option>
+                <option value="adventurer">🧙‍♂️ Adventurer</option>
+                <option value="lorelei">🌸 Anime (Lorelei)</option>
+                <option value="initials">🔤 Clean Initials</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary">Member Badge</label>
+              <select class="form-select rounded-3" id="profile-badge-input">
+                <option value="🚀 Explorer">🚀 Explorer</option>
+                <option value="💻 Code Architect">💻 Code Architect</option>
+                <option value="🎨 Pixel Artist">🎨 Pixel Artist</option>
+                <option value="🧙‍♂️ Arcane Mage">🧙‍♂️ Arcane Mage</option>
+                <option value="⚡ Early Adopter">⚡ Early Adopter</option>
+                <option value="🌟 Community Star">🌟 Community Star</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-secondary">Bio & Tagline</label>
+              <textarea class="form-control rounded-3" id="profile-bio-input" rows="2" placeholder="Tell the world who you are..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Minigames Arcade & Cyber Riddle -->
+  <div class="modal fade" id="minigamesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow bg-body">
+        <div class="modal-header border-bottom py-3">
+          <h5 class="modal-title fw-bold">🎮 Circlo Arcade</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          
+          <ul class="nav nav-pills nav-fill mb-3 bg-body-tertiary p-1 rounded-pill" id="arcadeTab" role="tablist">
+            <li class="nav-item">
+              <button class="nav-link active rounded-pill small py-1" id="riddle-tab" data-bs-toggle="pill" data-bs-target="#tab-riddle">🧩 Cyber Riddle</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link rounded-pill small py-1" id="reflex-tab" data-bs-toggle="pill" data-bs-target="#tab-reflex">⚡ Orbit Reflex</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link rounded-pill small py-1" id="trivia-tab" data-bs-toggle="pill" data-bs-target="#tab-trivia" onclick="initTriviaGame()">🧠 Trivia Quiz</button>
+            </li>
+          </ul>
+
+          <div class="tab-content" id="arcadeTabContent">
+            <!-- 1. Cyber Riddle (Wordle) -->
+            <div class="tab-pane fade show active text-center" id="tab-riddle">
+              <h6 class="fw-bold mb-1">Cyber Riddle Wordle</h6>
+              <p id="riddle-clue-text" class="small text-muted mb-3">Guess the 5-letter word</p>
+              <div id="riddle-board-container" class="mb-3"></div>
+              <div id="riddle-result-msg" class="mb-2"></div>
+              <div class="input-group input-group-sm mb-2" style="max-width: 280px; margin: 0 auto;">
+                <input type="text" id="riddle-input" class="form-control text-uppercase text-center fw-bold" placeholder="GUESS">
+                <button class="btn btn-primary" onclick="submitRiddleGuess()">Submit</button>
+              </div>
+            </div>
+
+            <!-- 2. Orbit Reflex -->
+            <div class="tab-pane fade text-center" id="tab-reflex">
+              <h6 class="fw-bold mb-1">Orbit Reaction Speed</h6>
+              <p class="small text-muted mb-3">Click the box as soon as it turns GREEN!</p>
+              <div id="reflex-box" class="bg-primary text-white d-flex align-items-center justify-content-center p-4 mb-3" onclick="startReflexGame()">
+                <h5 id="reflex-label" class="fw-bold mb-0">Click to Start</h5>
+              </div>
+              <div id="reflex-score"></div>
+            </div>
+
+            <!-- 3. AI Trivia Quiz -->
+            <div class="tab-pane fade" id="tab-trivia">
+              <div id="trivia-container">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer border-top py-2">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Toast Notification Container -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container"></div>
 
 
   <!-- ========================================================================= -->
   <!-- 5. SCRIPTS (Firebase Compat, Bootstrap 5 JS, Circlo App)                 -->
   <!-- ========================================================================= -->
-  <!-- Firebase Compat libraries (Compatible with file:/// and HTTP/HTTPS) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -444,8 +964,10 @@
   <!-- Bootstrap 5.3.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-  <!-- Circlo App Logic -->
+  <!-- Circlo App Modules -->
   <script src="./js/firebase-config.js"></script>
+  <script src="./js/ai-engine.js"></script>
+  <script src="./js/minigames.js"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/app.js"></script>
 

@@ -1,34 +1,72 @@
 /**
- * Circlo Community - Real-time Core App Engine
- * Real-time Firestore synchronizer for Global Communities, Posts, Likes, Comments, and Live Chat
+ * Circlo Community - Global Engine & Feature Suite
+ * Supports: Dark Mode, Media Posts (Img/Vid/Audio), Public Communities, AI Mode Roleplay,
+ * Autonomous AI Bots, Instant Status, Stories, Votekick, Quests & Admin Moderation
  */
 
 let activeCommunityId = "all";
 let communitiesList = [];
 let allPostsList = [];
+let activeVotekick = null;
+let currentStoryIndex = 0;
+let storyTimer = null;
+
+// Firebase Snapshot Unsubscribers
 let unsubscribePosts = null;
 let unsubscribeCommunities = null;
 let unsubscribeChat = null;
 const postCommentsUnsubscribes = {};
 
-// Initialize Feed once user is authenticated
+// -------------------------------------------------------------
+// 1. App Initialization
+// -------------------------------------------------------------
 function initAppFeed(user) {
+  initTheme();
   setupUIEventListeners();
   subscribeToCommunities();
   subscribeToPosts();
   subscribeToGlobalChat();
+  initStories();
+  initInstantStatusTicker();
+  initVotekickSystem();
+  if (window.initQuests) window.initQuests();
 }
 
-// Set up UI Event Listeners
+// Dark Mode Toggle
+function initTheme() {
+  const savedTheme = localStorage.getItem("circlo_theme") || "light";
+  applyTheme(savedTheme);
+
+  const themeToggleBtn = document.getElementById("theme-toggle-btn");
+  if (themeToggleBtn && !themeToggleBtn.dataset.initialized) {
+    themeToggleBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-bs-theme") || "light";
+      const nextTheme = current === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      localStorage.setItem("circlo_theme", nextTheme);
+    });
+    themeToggleBtn.dataset.initialized = "true";
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-bs-theme", theme);
+  const icon = document.getElementById("theme-toggle-icon");
+  if (icon) {
+    icon.className = theme === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill text-secondary";
+  }
+}
+
+// Bind UI Forms & Buttons
 function setupUIEventListeners() {
-  // Create Post Modal form
+  // Create Post Form
   const createPostForm = document.getElementById("create-post-form");
   if (createPostForm && !createPostForm.dataset.initialized) {
     createPostForm.addEventListener("submit", handleCreatePost);
     createPostForm.dataset.initialized = "true";
   }
 
-  // Create Community Modal form
+  // Create Community Form
   const createCommunityForm = document.getElementById("create-community-form");
   if (createCommunityForm && !createCommunityForm.dataset.initialized) {
     createCommunityForm.addEventListener("submit", handleCreateCommunity);
@@ -48,6 +86,34 @@ function setupUIEventListeners() {
     chatFormMobile.dataset.initialized = "true";
   }
 
+  // Instant Status Form
+  const instantForm = document.getElementById("instant-status-form");
+  if (instantForm && !instantForm.dataset.initialized) {
+    instantForm.addEventListener("submit", handlePostInstantStatus);
+    instantForm.dataset.initialized = "true";
+  }
+
+  // Stories Form
+  const storyForm = document.getElementById("create-story-form");
+  if (storyForm && !storyForm.dataset.initialized) {
+    storyForm.addEventListener("submit", handleCreateStory);
+    storyForm.dataset.initialized = "true";
+  }
+
+  // AI Persona Chat Form
+  const aiChatForm = document.getElementById("ai-persona-chat-form");
+  if (aiChatForm && !aiChatForm.dataset.initialized) {
+    aiChatForm.addEventListener("submit", handleSendAiPersonaMessage);
+    aiChatForm.dataset.initialized = "true";
+  }
+
+  // Votekick Form
+  const votekickForm = document.getElementById("initiate-votekick-form");
+  if (votekickForm && !votekickForm.dataset.initialized) {
+    votekickForm.addEventListener("submit", handleInitiateVotekick);
+    votekickForm.dataset.initialized = "true";
+  }
+
   // Search input
   const searchInput = document.getElementById("global-search-input");
   if (searchInput && !searchInput.dataset.initialized) {
@@ -59,7 +125,7 @@ function setupUIEventListeners() {
 }
 
 // -------------------------------------------------------------
-// 1. Communities Management (Real-time Firestore)
+// 2. Public Communities Management (Firestore & Seeded defaults)
 // -------------------------------------------------------------
 function subscribeToCommunities() {
   if (!db) return;
@@ -69,9 +135,8 @@ function subscribeToCommunities() {
   unsubscribeCommunities = db.collection("communities")
     .orderBy("memberCount", "desc")
     .onSnapshot(async (snapshot) => {
-      // If collection is empty, auto-seed default global spaces
       if (snapshot.empty) {
-        await seedDefaultCommunities();
+        await seedPublicCommunities();
         return;
       }
 
@@ -88,44 +153,71 @@ function subscribeToCommunities() {
     });
 }
 
-// Seed default initial global communities if Firestore is completely fresh
-async function seedDefaultCommunities() {
+// Pre-seed diverse public communities
+async function seedPublicCommunities() {
   if (!db) return;
   const initialCommunities = [
     {
       id: "worldwide-hub",
       name: "Worldwide Hub",
-      description: "The global gathering spot for users everywhere to meet, chat, and share ideas.",
+      description: "The global crossroads for everyone to connect, converse, and share discoveries.",
       icon: "🌍",
-      memberCount: 1,
-      members: [currentUser?.uid || "system"],
+      memberCount: 42,
+      members: ["system_admin", currentUser?.uid || "guest"],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     },
     {
-      id: "tech-innovations",
-      name: "Tech & Innovations",
-      description: "Code, web apps, artificial intelligence, and latest developer news.",
-      icon: "💻",
-      memberCount: 1,
-      members: [currentUser?.uid || "system"],
+      id: "ai-sanctuary",
+      name: "AI & Singularity",
+      description: "Discussions on generative AI, neural agents, LLMs, and the future of machine intelligence.",
+      icon: "🤖",
+      memberCount: 38,
+      members: ["system_admin"],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     },
     {
-      id: "design-creatives",
-      name: "Design & Creators",
-      description: "Showcase UI/UX, illustrations, digital products, and creative work.",
+      id: "gaming-lounge",
+      name: "Gaming & Esports",
+      description: "Clips, setups, game releases, speedruns, and weekend multiplayer squads.",
+      icon: "🎮",
+      memberCount: 29,
+      members: ["system_admin"],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    },
+    {
+      id: "creators-studio",
+      name: "Creators & Design",
+      description: "Showcase UI/UX, illustrations, 3D renders, video edits, and design concepts.",
       icon: "🎨",
-      memberCount: 1,
-      members: [currentUser?.uid || "system"],
+      memberCount: 34,
+      members: ["system_admin"],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     },
     {
-      id: "startups-builders",
+      id: "startups-hustle",
       name: "Startups & Builders",
-      description: "Building products in public, sharing launches, and feedback.",
+      description: "Building in public, indie hacker journeys, SaaS metrics, and founder milestones.",
       icon: "🚀",
-      memberCount: 1,
-      members: [currentUser?.uid || "system"],
+      memberCount: 25,
+      members: ["system_admin"],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    },
+    {
+      id: "roleplay-tavern",
+      name: "Roleplay & Lore",
+      description: "Fantasy storytelling, tabletop lore, creative writing, and adventures.",
+      icon: "🎭",
+      memberCount: 19,
+      members: ["system_admin"],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    },
+    {
+      id: "lofi-chill",
+      name: "Lofi & Music",
+      description: "Audio snippets, playlists, chill beats to study and relax to.",
+      icon: "🎵",
+      memberCount: 31,
+      members: ["system_admin"],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }
   ];
@@ -138,19 +230,13 @@ async function seedDefaultCommunities() {
     });
     await batch.commit();
   } catch (err) {
-    console.warn("Default communities seeding note:", err);
+    console.warn("Public communities seeding notice:", err);
   }
 }
 
-// Render Sidebar Communities
 function renderCommunitiesNav(communities) {
   const container = document.getElementById("sidebar-communities-list");
   if (!container) return;
-
-  if (communities.length === 0) {
-    container.innerHTML = `<div class="text-muted small px-3 py-2">No communities yet</div>`;
-    return;
-  }
 
   container.innerHTML = communities.map(c => {
     const isActive = activeCommunityId === c.id;
@@ -171,7 +257,6 @@ function renderCommunitiesNav(communities) {
   }).join("");
 }
 
-// Populate dropdown in Create Post modal
 function renderCommunitySelectDropdown(communities) {
   const select = document.getElementById("post-community-select");
   if (!select) return;
@@ -183,11 +268,9 @@ function renderCommunitySelectDropdown(communities) {
   `).join("");
 }
 
-// Switch active community filter
 function switchCommunity(communityId) {
   activeCommunityId = communityId;
   
-  // Highlight active sidebar item
   const allNavBtn = document.getElementById("nav-all-posts");
   if (allNavBtn) {
     if (communityId === "all") {
@@ -202,26 +285,38 @@ function switchCommunity(communityId) {
   subscribeToPosts();
 }
 
-// Update banner at top of feed based on selected community
 function updateActiveCommunityBanner() {
   const banner = document.getElementById("community-header-banner");
   if (!banner) return;
 
   if (activeCommunityId === "all") {
     banner.innerHTML = `
-      <div class="card border-0 welcome-banner text-white p-4 rounded-4 mb-4 shadow-sm">
+      <div class="card border-0 welcome-banner text-white p-4 rounded-4 mb-3 shadow-sm">
         <div class="d-flex justify-content-between align-items-start">
           <div>
-            <span class="badge bg-light text-primary fw-semibold px-3 py-1 mb-2 rounded-pill">
-              <i class="bi bi-globe me-1"></i> WORLDWIDE NETWORK
-            </span>
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+              <span class="badge bg-light text-primary fw-semibold px-3 py-1 rounded-pill">
+                <i class="bi bi-globe me-1"></i> WORLDWIDE NETWORK
+              </span>
+              <span class="badge bg-white bg-opacity-25 text-white fw-medium px-3 py-1 rounded-pill">
+                <i class="bi bi-robot me-1"></i> AI POWERED
+              </span>
+            </div>
             <h2 class="fw-bold mb-2">Find your people. Start a conversation.</h2>
             <p class="text-white-50 mb-3 max-w-lg">
-              Discover active communities, share discoveries, and connect in real-time with people around the world.
+              Post rich media, join public communities, engage with AI personas, and connect globally with zero noise.
             </p>
-            <button class="btn btn-light fw-semibold text-primary px-4 rounded-pill shadow-sm" onclick="openCreatePostModal()">
-              <i class="bi bi-pencil-square me-2"></i>Create New Post
-            </button>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn btn-light fw-semibold text-primary px-4 rounded-pill shadow-sm" onclick="openCreatePostModal()">
+                <i class="bi bi-pencil-square me-2"></i>Create Post
+              </button>
+              <button class="btn btn-outline-light rounded-pill px-3" onclick="openAiModeModal()">
+                <i class="bi bi-stars me-1"></i> AI Mode & Roleplay
+              </button>
+              <button class="btn btn-outline-light rounded-pill px-3" onclick="openMinigamesModal()">
+                <i class="bi bi-controller me-1"></i> Arcade & Riddles
+              </button>
+            </div>
           </div>
           <div class="d-none d-md-block opacity-75">
             <span style="font-size: 5rem; line-height: 1;">🌍</span>
@@ -238,7 +333,7 @@ function updateActiveCommunityBanner() {
   const isMember = currentUser && Array.isArray(community.members) && community.members.includes(currentUser.uid);
 
   banner.innerHTML = `
-    <div class="card border-0 bg-white p-4 rounded-4 mb-4 shadow-sm border border-light">
+    <div class="card border-0 bg-body p-4 rounded-4 mb-3 shadow-sm border border-light">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-center gap-3">
           <div class="community-icon-lg bg-primary-subtle text-primary rounded-4 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; font-size: 2rem;">
@@ -256,7 +351,7 @@ function updateActiveCommunityBanner() {
         </div>
         <div class="d-flex gap-2">
           <button class="btn ${isMember ? 'btn-outline-danger' : 'btn-primary'} rounded-pill px-4 fw-medium" onclick="toggleJoinCommunity('${community.id}')">
-            <i class="bi ${isMember ? 'bi-box-arrow-right' : 'bi-person-plus-fill'} me-1"></i> ${isMember ? 'Leave' : 'Join Community'}
+            <i class="bi ${isMember ? 'bi-box-arrow-right' : 'bi-person-plus-fill'} me-1"></i> ${isMember ? 'Leave' : 'Join'}
           </button>
           <button class="btn btn-outline-primary rounded-pill px-3" onclick="openCreatePostModal('${community.id}')">
             <i class="bi bi-plus-lg"></i> Post
@@ -267,7 +362,6 @@ function updateActiveCommunityBanner() {
   `;
 }
 
-// Join or leave a community
 async function toggleJoinCommunity(communityId) {
   if (!currentUser) {
     showToast("Please sign in to join communities.", "warning");
@@ -295,15 +389,13 @@ async function toggleJoinCommunity(communityId) {
       showToast(`Joined ${community.name}!`, "success");
     }
   } catch (err) {
-    console.error("Error toggling join status:", err);
-    showToast("Failed to update membership: " + err.message, "danger");
+    console.error("Join error:", err);
   }
 }
 
-// Create a new Community
 async function handleCreateCommunity(e) {
   e.preventDefault();
-  if (!currentUser) return;
+  if (!assertNotGuest("create a new community")) return;
 
   const nameInput = document.getElementById("community-name-input");
   const descInput = document.getElementById("community-desc-input");
@@ -321,7 +413,7 @@ async function handleCreateCommunity(e) {
   try {
     const existing = await communityRef.get();
     if (existing.exists) {
-      showToast("A community with this name already exists. Pick another name!", "warning");
+      showToast("Community name already in use! Try another.", "warning");
       return;
     }
 
@@ -336,22 +428,20 @@ async function handleCreateCommunity(e) {
       members: [currentUser.uid]
     });
 
-    // Close modal
     const modalEl = document.getElementById("createCommunityModal");
     const modalInstance = bootstrap.Modal.getInstance(modalEl);
     if (modalInstance) modalInstance.hide();
     e.target.reset();
 
-    showToast(`Community "${name}" launched worldwide!`, "success");
+    showToast(`Community "${name}" launched!`, "success");
     switchCommunity(slug);
   } catch (error) {
-    console.error("Create community error:", error);
     showToast("Failed to create community: " + error.message, "danger");
   }
 }
 
 // -------------------------------------------------------------
-// 2. Real-time Global Posts (No dummy messages)
+// 3. Rich Media Posts (Image, Video, Audio) - Real-time Firestore
 // -------------------------------------------------------------
 function subscribeToPosts() {
   if (!db) return;
@@ -382,8 +472,7 @@ function subscribeToPosts() {
 
     renderPosts(allPostsList);
   }, (error) => {
-    console.warn("Posts subscription notice (handling composite index or network):", error);
-    // Graceful fallback: If index is needed for where+orderBy, fetch without where and filter locally
+    console.warn("Posts index notice, falling back to local filter:", error);
     if (activeCommunityId !== "all") {
       db.collection("posts").orderBy("createdAt", "desc").limit(60).onSnapshot((allSnap) => {
         allPostsList = allSnap.docs
@@ -397,20 +486,19 @@ function subscribeToPosts() {
   });
 }
 
-// Render Posts list
 function renderPosts(posts) {
   const container = document.getElementById("posts-feed-container");
   if (!container) return;
 
   if (posts.length === 0) {
     container.innerHTML = `
-      <div class="card border-0 bg-white rounded-4 p-5 text-center shadow-sm my-3">
+      <div class="card border-0 bg-body rounded-4 p-5 text-center shadow-sm my-3">
         <div class="display-3 mb-3 text-muted">💬</div>
-        <h4 class="fw-bold text-dark">No posts here yet</h4>
+        <h4 class="fw-bold">No posts here yet</h4>
         <p class="text-muted max-w-sm mx-auto mb-4">
           ${activeCommunityId === 'all' 
             ? "Be the first person in the world to start a conversation!" 
-            : "No one has posted in this community yet. Share your thoughts with the circle!"}
+            : "No one has posted in this community yet. Share your thoughts or media!"}
         </p>
         <div>
           <button class="btn btn-primary rounded-pill px-4 py-2 fw-medium shadow-sm" onclick="openCreatePostModal('${activeCommunityId === 'all' ? '' : activeCommunityId}')">
@@ -428,8 +516,39 @@ function renderPosts(posts) {
     const authorAvatar = post.authorPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(post.authorName || 'User')}`;
     const formattedDate = formatTimestamp(post.createdAt);
 
+    // Media rendering: Image, Video, or Audio
+    let mediaHtml = "";
+    if (post.mediaType === "image" && post.mediaUrl) {
+      mediaHtml = `
+        <div class="post-media-container mb-3 overflow-hidden rounded-3 border">
+          <img src="${escapeHtml(post.mediaUrl)}" class="img-fluid w-100" style="max-height: 440px; object-fit: cover;" alt="Post Media" loading="lazy">
+        </div>
+      `;
+    } else if (post.mediaType === "video" && post.mediaUrl) {
+      mediaHtml = `
+        <div class="post-media-container mb-3 overflow-hidden rounded-3 border ratio ratio-16x9">
+          <video controls preload="metadata" class="w-100">
+            <source src="${escapeHtml(post.mediaUrl)}">
+            Your browser does not support video playback.
+          </video>
+        </div>
+      `;
+    } else if (post.mediaType === "audio" && post.mediaUrl) {
+      mediaHtml = `
+        <div class="post-media-container mb-3 p-3 bg-body-tertiary rounded-3 border d-flex align-items-center gap-3">
+          <div class="bg-primary text-white p-2 rounded-circle">
+            <i class="bi bi-music-note-beamed fs-5"></i>
+          </div>
+          <audio controls class="w-100">
+            <source src="${escapeHtml(post.mediaUrl)}">
+            Your browser does not support the audio element.
+          </audio>
+        </div>
+      `;
+    }
+
     return `
-      <article class="card border-0 bg-white rounded-4 mb-3 shadow-sm post-card transition-all" id="post-${post.id}">
+      <article class="card border-0 bg-body rounded-4 mb-3 shadow-sm post-card transition-all" id="post-${post.id}">
         <div class="card-body p-4">
           <!-- Post Author Header -->
           <div class="d-flex align-items-center justify-content-between mb-3">
@@ -437,8 +556,9 @@ function renderPosts(posts) {
               <img src="${authorAvatar}" alt="${escapeHtml(post.authorName || 'Author')}" class="rounded-circle border" width="42" height="42" style="object-fit: cover;">
               <div>
                 <div class="d-flex align-items-center gap-2">
-                  <span class="fw-bold text-dark">${escapeHtml(post.authorName || 'Global User')}</span>
-                  <button class="badge bg-primary-subtle text-primary border-0 rounded-pill text-decoration-none px-2 py-1" onclick="switchCommunity('${post.communityId}')">
+                  <span class="fw-bold">${escapeHtml(post.authorName || 'Global User')}</span>
+                  ${post.authorBadge ? `<span class="badge bg-primary-subtle text-primary border-0 rounded-pill px-2" style="font-size:0.75rem;">${escapeHtml(post.authorBadge)}</span>` : ''}
+                  <button class="badge bg-secondary-subtle text-secondary border-0 rounded-pill px-2 py-1" onclick="switchCommunity('${post.communityId}')">
                     ${post.communityIcon || '🌐'} ${escapeHtml(post.communityName || 'Global')}
                   </button>
                 </div>
@@ -446,26 +566,44 @@ function renderPosts(posts) {
               </div>
             </div>
 
-            <!-- Post Author Controls -->
-            ${isAuthor ? `
-              <div class="dropdown">
-                <button class="btn btn-light btn-sm rounded-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="bi bi-three-dots"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+            <!-- Controls (Delete, Votekick, Admin) -->
+            <div class="dropdown">
+              <button class="btn btn-light btn-sm rounded-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-three-dots"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                ${isAuthor || isAdmin ? `
                   <li>
                     <button class="dropdown-item text-danger d-flex align-items-center gap-2" onclick="deletePost('${post.id}')">
                       <i class="bi bi-trash"></i> Delete Post
                     </button>
                   </li>
-                </ul>
-              </div>
-            ` : ''}
+                ` : ''}
+                ${!isAuthor ? `
+                  <li>
+                    <button class="dropdown-item text-warning d-flex align-items-center gap-2" onclick="openVotekickModal('${post.authorId}', '${escapeHtml(post.authorName || 'User')}')">
+                      <i class="bi bi-shield-slash"></i> Initiate Votekick
+                    </button>
+                  </li>
+                ` : ''}
+                ${isAdmin ? `
+                  <li><hr class="dropdown-divider"></li>
+                  <li>
+                    <button class="dropdown-item text-danger d-flex align-items-center gap-2" onclick="adminBanUser('${post.authorId}', '${escapeHtml(post.authorName)}')">
+                      <i class="bi bi-ban"></i> [Admin] Ban User
+                    </button>
+                  </li>
+                ` : ''}
+              </ul>
+            </div>
           </div>
 
           <!-- Post Content -->
-          <h5 class="fw-bold text-dark mb-2">${escapeHtml(post.title || '')}</h5>
-          <p class="text-secondary mb-3 post-content-body" style="white-space: pre-line; line-height: 1.6;">${escapeHtml(post.content || '')}</p>
+          <h5 class="fw-bold mb-2">${escapeHtml(post.title || '')}</h5>
+          <p class="text-body-secondary mb-3 post-content-body" style="white-space: pre-line; line-height: 1.6;">${escapeHtml(post.content || '')}</p>
+
+          <!-- Media Attachment -->
+          ${mediaHtml}
 
           <!-- Post Actions (Like, Comment, Share) -->
           <div class="d-flex align-items-center gap-2 pt-2 border-top">
@@ -505,7 +643,7 @@ function renderPosts(posts) {
             <form onsubmit="handleSendComment(event, '${post.id}')" class="d-flex gap-2">
               <input 
                 type="text" 
-                class="form-control rounded-pill bg-light border-0 px-3" 
+                class="form-control rounded-pill bg-body-tertiary border-0 px-3" 
                 placeholder="Write a comment..." 
                 id="comment-input-${post.id}"
                 required
@@ -522,18 +660,24 @@ function renderPosts(posts) {
   }).join("");
 }
 
-// Create a new Post
+// Create a new Post (with image, video, audio)
 async function handleCreatePost(e) {
   e.preventDefault();
+  if (!assertNotGuest("publish a public post")) return;
   if (!currentUser || !db) return;
 
   const titleInput = document.getElementById("post-title-input");
   const contentInput = document.getElementById("post-content-input");
   const communitySelect = document.getElementById("post-community-select");
+  const mediaTypeSelect = document.getElementById("post-media-type");
+  const mediaUrlInput = document.getElementById("post-media-url");
 
   const title = titleInput.value.trim();
   const content = contentInput.value.trim();
   const communityId = communitySelect.value;
+  const mediaType = mediaTypeSelect ? mediaTypeSelect.value : "none";
+  const mediaUrl = mediaUrlInput ? mediaUrlInput.value.trim() : "";
+
   const community = communitiesList.find(c => c.id === communityId) || {
     name: "General",
     icon: "🌍"
@@ -544,35 +688,37 @@ async function handleCreatePost(e) {
   const submitBtn = document.getElementById("create-post-submit-btn");
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Posting...`;
+    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Publishing...`;
   }
 
   try {
     await db.collection("posts").add({
-      title: title,
-      content: content,
-      communityId: communityId,
+      title,
+      content,
+      communityId,
       communityName: community.name,
       communityIcon: community.icon || "🌐",
+      mediaType,
+      mediaUrl,
       authorId: currentUser.uid,
       authorName: currentUser.displayName || currentUser.email.split("@")[0] || "Global User",
       authorEmail: currentUser.email || "",
       authorPhoto: currentUser.photoURL || "",
+      authorBadge: currentUserProfile?.badge || "🚀 Explorer",
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       likes: 0,
       likedBy: [],
       commentsCount: 0
     });
 
-    // Close modal
     const modalEl = document.getElementById("createPostModal");
     const modalInstance = bootstrap.Modal.getInstance(modalEl);
     if (modalInstance) modalInstance.hide();
     e.target.reset();
 
     showToast("Post published worldwide!", "success");
+    if (window.completeQuest) completeQuest("mediaPost", 80, "Creator's Voice");
   } catch (error) {
-    console.error("Create post error:", error);
     showToast("Failed to create post: " + error.message, "danger");
   } finally {
     if (submitBtn) {
@@ -582,13 +728,9 @@ async function handleCreatePost(e) {
   }
 }
 
-// Like / Unlike Post
 async function toggleLikePost(postId) {
-  if (!currentUser) {
-    showToast("Please sign in to like posts.", "warning");
-    return;
-  }
-  if (!db) return;
+  if (!assertNotGuest("like posts")) return;
+  if (!currentUser || !db) return;
 
   const post = allPostsList.find(p => p.id === postId);
   if (!post) return;
@@ -609,26 +751,24 @@ async function toggleLikePost(postId) {
       });
     }
   } catch (err) {
-    console.error("Error toggling like:", err);
+    console.error("Like error:", err);
   }
 }
 
-// Delete Post
 async function deletePost(postId) {
   if (!confirm("Are you sure you want to delete this post?")) return;
   if (!db) return;
 
   try {
     await db.collection("posts").doc(postId).delete();
-    showToast("Post deleted.", "info");
+    showToast("Post removed.", "info");
   } catch (err) {
-    console.error("Delete post error:", err);
     showToast("Failed to delete post: " + err.message, "danger");
   }
 }
 
 // -------------------------------------------------------------
-// 3. Post Comments System (Real-time subcollections)
+// 4. Post Comments System
 // -------------------------------------------------------------
 function togglePostComments(postId) {
   const section = document.getElementById(`comments-section-${postId}`);
@@ -669,14 +809,14 @@ function subscribeToPostComments(postId) {
         const c = doc.data();
         const avatar = c.authorPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.authorName || 'User')}`;
         return `
-          <div class="d-flex align-items-start gap-2 mb-2 p-2 bg-light rounded-3">
+          <div class="d-flex align-items-start gap-2 mb-2 p-2 bg-body-tertiary rounded-3">
             <img src="${avatar}" alt="${escapeHtml(c.authorName)}" class="rounded-circle" width="28" height="28">
             <div class="flex-grow-1">
               <div class="d-flex justify-content-between align-items-center">
-                <span class="fw-bold small text-dark">${escapeHtml(c.authorName || 'User')}</span>
+                <span class="fw-bold small">${escapeHtml(c.authorName || 'User')}</span>
                 <span class="text-muted" style="font-size: 0.75rem;">${formatTimestamp(c.createdAt)}</span>
               </div>
-              <p class="mb-0 small text-secondary">${escapeHtml(c.text || '')}</p>
+              <p class="mb-0 small text-body-secondary">${escapeHtml(c.text || '')}</p>
             </div>
           </div>
         `;
@@ -688,10 +828,8 @@ function subscribeToPostComments(postId) {
 
 async function handleSendComment(e, postId) {
   e.preventDefault();
-  if (!currentUser || !db) {
-    showToast("Sign in to comment.", "warning");
-    return;
-  }
+  if (!assertNotGuest("post a comment")) return;
+  if (!currentUser || !db) return;
 
   const input = document.getElementById(`comment-input-${postId}`);
   const text = input ? input.value.trim() : "";
@@ -700,25 +838,23 @@ async function handleSendComment(e, postId) {
   try {
     input.value = "";
     await db.collection("posts").doc(postId).collection("comments").add({
-      text: text,
+      text,
       authorId: currentUser.uid,
       authorName: currentUser.displayName || currentUser.email.split("@")[0] || "User",
       authorPhoto: currentUser.photoURL || "",
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
 
-    // Increment commentsCount on parent post
     await db.collection("posts").doc(postId).update({
       commentsCount: firebase.firestore.FieldValue.increment(1)
     });
   } catch (err) {
-    console.error("Send comment error:", err);
     showToast("Failed to post comment: " + err.message, "danger");
   }
 }
 
 // -------------------------------------------------------------
-// 4. Global Live Chat Room (Worldwide Real-time Connection)
+// 5. Global Live Chat & Autonomous Public AI Bots
 // -------------------------------------------------------------
 function subscribeToGlobalChat() {
   if (!db) return;
@@ -747,26 +883,27 @@ function subscribeToGlobalChat() {
         container.innerHTML = snapshot.docs.map(doc => {
           const msg = doc.data();
           const isMine = currentUser && msg.authorId === currentUser.uid;
+          const isBot = msg.isBot || false;
           const avatar = msg.authorPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(msg.authorName || 'User')}`;
           
           return `
             <div class="d-flex gap-2 mb-3 ${isMine ? 'justify-content-end' : ''}">
-              ${!isMine ? `<img src="${avatar}" class="rounded-circle mt-1" width="30" height="30" alt="${escapeHtml(msg.authorName)}">` : ''}
+              ${!isMine ? `<img src="${avatar}" class="rounded-circle mt-1 border" width="30" height="30" alt="${escapeHtml(msg.authorName)}">` : ''}
               <div style="max-width: 80%;">
                 <div class="d-flex align-items-center gap-2 mb-1 ${isMine ? 'justify-content-end' : ''}">
-                  <span class="small fw-semibold text-secondary">${escapeHtml(msg.authorName || 'Global User')}</span>
+                  <span class="small fw-semibold text-body-secondary">${escapeHtml(msg.authorName || 'Global User')}</span>
+                  ${isBot ? `<span class="badge bg-primary-subtle text-primary border rounded-pill" style="font-size: 0.65rem;">AI BOT</span>` : ''}
                   <span class="text-muted" style="font-size: 0.7rem;">${formatTimestamp(msg.createdAt)}</span>
                 </div>
-                <div class="p-2 px-3 rounded-4 ${isMine ? 'bg-primary text-white' : 'bg-light text-dark shadow-sm'}" style="word-break: break-word;">
+                <div class="p-2 px-3 rounded-4 ${isMine ? 'bg-primary text-white' : 'bg-body-secondary text-body shadow-sm'}" style="word-break: break-word;">
                   ${escapeHtml(msg.text || '')}
                 </div>
               </div>
-              ${isMine ? `<img src="${avatar}" class="rounded-circle mt-1" width="30" height="30" alt="Me">` : ''}
+              ${isMine ? `<img src="${avatar}" class="rounded-circle mt-1 border" width="30" height="30" alt="Me">` : ''}
             </div>
           `;
         }).join("");
 
-        // Auto-scroll to bottom of chat
         container.scrollTop = container.scrollHeight;
       };
 
@@ -779,10 +916,8 @@ function subscribeToGlobalChat() {
 
 async function handleSendChatMessage(e, inputId = "global-chat-input") {
   e.preventDefault();
-  if (!currentUser || !db) {
-    showToast("Please sign in to send messages.", "warning");
-    return;
-  }
+  if (!assertNotGuest("chat in Global Live Chat")) return;
+  if (!currentUser || !db) return;
 
   const input = document.getElementById(inputId);
   const text = input ? input.value.trim() : "";
@@ -792,22 +927,530 @@ async function handleSendChatMessage(e, inputId = "global-chat-input") {
 
   try {
     await db.collection("messages").add({
-      text: text,
+      text,
       authorId: currentUser.uid,
       authorName: currentUser.displayName || currentUser.email.split("@")[0] || "Global User",
       authorPhoto: currentUser.photoURL || "",
+      isBot: false,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+
+    if (window.completeQuest) completeQuest("chat", 40, "Word to the World");
+
+    // Autonomous AI Bot Reaction in chat
+    if (window.checkBotLiveChatReaction) {
+      const reaction = window.checkBotLiveChatReaction(text, currentUser.displayName || "User");
+      if (reaction) {
+        setTimeout(async () => {
+          try {
+            await db.collection("messages").add({
+              text: reaction.reply,
+              authorId: reaction.bot.uid,
+              authorName: reaction.bot.name,
+              authorPhoto: reaction.bot.avatar,
+              isBot: true,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          } catch (botErr) {
+            console.warn("Bot chat note:", botErr);
+          }
+        }, 1200);
+      }
+    }
   } catch (error) {
-    console.error("Send chat message error:", error);
     showToast("Failed to send message: " + error.message, "danger");
   }
 }
 
 // -------------------------------------------------------------
-// 5. Utility Helpers & Filters
+// 6. Instant Mode ("What are you doing right now?")
+// -------------------------------------------------------------
+const INSTANT_STATUS_KEY = "circlo_instant_statuses_v1";
+
+function initInstantStatusTicker() {
+  renderInstantStatuses();
+}
+
+function renderInstantStatuses() {
+  const container = document.getElementById("instant-status-ticker");
+  if (!container) return;
+
+  const raw = localStorage.getItem(INSTANT_STATUS_KEY);
+  let statuses = [];
+  if (raw) {
+    try { statuses = JSON.parse(raw); } catch (e) {}
+  }
+
+  // Pre-seed default live friend activity
+  if (statuses.length === 0) {
+    statuses = [
+      { emoji: "🎧", text: "Listening to synthwave beats", authorName: "Alex (Tokyo)", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Alex" },
+      { emoji: "💻", text: "Deploying Circlo to Vercel", authorName: "Devin (San Francisco)", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Devin" },
+      { emoji: "☕", text: "Sipping fresh espresso", authorName: "Sophia (Milan)", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Sophia" },
+      { emoji: "🎮", text: "Playing Elden Ring", authorName: "Jin (Seoul)", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Jin" }
+    ];
+  }
+
+  container.innerHTML = statuses.map(s => `
+    <div class="instant-status-pill d-flex align-items-center gap-2 bg-body rounded-pill px-3 py-1 border shadow-sm flex-shrink-0">
+      <span class="fs-5">${s.emoji}</span>
+      <div class="small text-truncate" style="max-width: 180px;">
+        <strong class="d-block text-truncate" style="font-size: 0.75rem;">${escapeHtml(s.authorName)}</strong>
+        <span class="text-muted text-truncate">${escapeHtml(s.text)}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function handlePostInstantStatus(e) {
+  e.preventDefault();
+  if (!assertNotGuest("share an instant status")) return;
+
+  const emojiSelect = document.getElementById("instant-emoji-select");
+  const textInput = document.getElementById("instant-text-input");
+
+  const emoji = emojiSelect ? emojiSelect.value : "⚡";
+  const text = textInput ? textInput.value.trim() : "";
+  if (!text) return;
+
+  const newStatus = {
+    emoji,
+    text,
+    authorName: currentUser.displayName || "Global User",
+    avatar: currentUser.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=User`,
+    timestamp: Date.now()
+  };
+
+  const raw = localStorage.getItem(INSTANT_STATUS_KEY);
+  let statuses = [];
+  if (raw) { try { statuses = JSON.parse(raw); } catch (e) {} }
+  statuses.unshift(newStatus);
+  if (statuses.length > 15) statuses.pop();
+  localStorage.setItem(INSTANT_STATUS_KEY, JSON.stringify(statuses));
+
+  renderInstantStatuses();
+  textInput.value = "";
+
+  // Close modal
+  const modalEl = document.getElementById("instantStatusModal");
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  showToast("Instant Status updated! ⚡", "success");
+  if (window.completeQuest) completeQuest("instantStatus", 30, "Current State");
+}
+
+// -------------------------------------------------------------
+// 7. Stories System (Carousel & Fullscreen Viewer)
+// -------------------------------------------------------------
+const STORIES_KEY = "circlo_stories_v1";
+let communityStories = [];
+
+function initStories() {
+  const raw = localStorage.getItem(STORIES_KEY);
+  if (raw) {
+    try { communityStories = JSON.parse(raw); } catch (e) {}
+  }
+
+  if (communityStories.length === 0) {
+    communityStories = [
+      {
+        id: "story_1",
+        authorName: "CircloBot",
+        authorAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=CircloGuideBot&backgroundColor=4f46e5",
+        caption: "Welcome to Circlo Global Stories! Connect and share your moments 🌐✨",
+        bg: "linear-gradient(135deg, #4f46e5, #7c3aed)",
+        timeAgo: "1h ago"
+      },
+      {
+        id: "story_2",
+        authorName: "Nova-7",
+        authorAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Nova7Cyber&backgroundColor=06b6d4",
+        caption: "Sunset over Neo-Tokyo looks electric tonight 🌆⚡",
+        bg: "linear-gradient(135deg, #06b6d4, #3b82f6)",
+        timeAgo: "2h ago"
+      },
+      {
+        id: "story_3",
+        authorName: "Luna",
+        authorAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=LunaAnime&backgroundColor=ec4899",
+        caption: "Remember: You are capable of amazing things today! (≧▽≦)💖",
+        bg: "linear-gradient(135deg, #ec4899, #f43f5e)",
+        timeAgo: "3h ago"
+      }
+    ];
+  }
+
+  renderStoriesTray();
+}
+
+function renderStoriesTray() {
+  const container = document.getElementById("stories-tray-container");
+  if (!container) return;
+
+  container.innerHTML = `
+    <!-- Add Story Button -->
+    <div class="story-item text-center flex-shrink-0 cursor-pointer" onclick="openCreateStoryModal()" style="width: 72px;">
+      <div class="story-ring story-ring-add rounded-circle p-1 mb-1 d-inline-block position-relative">
+        <img src="${currentUser?.photoURL || 'https://api.dicebear.com/7.x/initials/svg?seed=Me'}" class="rounded-circle" width="56" height="56" style="object-fit:cover;">
+        <span class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 20px; height: 20px; font-size: 12px; border: 2px solid white;">+</span>
+      </div>
+      <div class="small text-truncate" style="font-size: 0.72rem;">Add Story</div>
+    </div>
+  ` + communityStories.map((story, idx) => `
+    <div class="story-item text-center flex-shrink-0 cursor-pointer" onclick="viewStory(${idx})" style="width: 72px;">
+      <div class="story-ring story-ring-active rounded-circle p-1 mb-1 d-inline-block">
+        <img src="${story.authorAvatar}" class="rounded-circle" width="56" height="56" style="object-fit: cover;">
+      </div>
+      <div class="small text-truncate" style="font-size: 0.72rem;">${escapeHtml(story.authorName)}</div>
+    </div>
+  `).join("");
+}
+
+function viewStory(index) {
+  currentStoryIndex = index;
+  const story = communityStories[index];
+  if (!story) return;
+
+  const modalEl = document.getElementById("storyViewerModal");
+  const authorEl = document.getElementById("story-viewer-author");
+  const avatarEl = document.getElementById("story-viewer-avatar");
+  const captionEl = document.getElementById("story-viewer-caption");
+  const bgEl = document.getElementById("story-viewer-canvas");
+  const timeEl = document.getElementById("story-viewer-time");
+
+  if (authorEl) authorEl.textContent = story.authorName;
+  if (avatarEl) avatarEl.src = story.authorAvatar;
+  if (captionEl) captionEl.textContent = story.caption;
+  if (bgEl) bgEl.style.background = story.bg;
+  if (timeEl) timeEl.textContent = story.timeAgo || "Just now";
+
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function handleCreateStory(e) {
+  e.preventDefault();
+  if (!assertNotGuest("create a story")) return;
+
+  const captionInput = document.getElementById("story-caption-input");
+  const bgSelect = document.getElementById("story-gradient-select");
+
+  const caption = captionInput.value.trim();
+  const bg = bgSelect ? bgSelect.value : "linear-gradient(135deg, #4f46e5, #7c3aed)";
+  if (!caption) return;
+
+  const newStory = {
+    id: "story_" + Date.now(),
+    authorName: currentUser.displayName || "Global User",
+    authorAvatar: currentUser.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=User`,
+    caption,
+    bg,
+    timeAgo: "Just now"
+  };
+
+  communityStories.unshift(newStory);
+  localStorage.setItem(STORIES_KEY, JSON.stringify(communityStories));
+  renderStoriesTray();
+
+  const modalEl = document.getElementById("createStoryModal");
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  showToast("Story shared with the world! ✨", "success");
+}
+
+// -------------------------------------------------------------
+// 8. AI Mode & Roleplay Lounge
+// -------------------------------------------------------------
+let selectedAiPersona = "gandalf";
+
+function openAiModeModal() {
+  switchAiPersona(selectedAiPersona);
+  const modalEl = document.getElementById("aiModeModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function switchAiPersona(personaId) {
+  selectedAiPersona = personaId;
+  const persona = window.AI_PERSONAS ? window.AI_PERSONAS[personaId] : null;
+  if (!persona) return;
+
+  // Update header info
+  const nameEl = document.getElementById("ai-persona-name");
+  const titleEl = document.getElementById("ai-persona-title");
+  const avatarEl = document.getElementById("ai-persona-avatar");
+  if (nameEl) nameEl.textContent = persona.name;
+  if (titleEl) titleEl.textContent = persona.title;
+  if (avatarEl) avatarEl.src = persona.avatar;
+
+  // Highlight pill
+  document.querySelectorAll(".ai-persona-pill").forEach(p => {
+    if (p.dataset.persona === personaId) {
+      p.classList.add("active", "border-primary");
+    } else {
+      p.classList.remove("active", "border-primary");
+    }
+  });
+
+  // Render chat history
+  renderAiPersonaChat();
+}
+
+function renderAiPersonaChat() {
+  const container = document.getElementById("ai-persona-messages");
+  if (!container) return;
+
+  const history = (window.personaChatHistories && window.personaChatHistories[selectedAiPersona]) || [];
+  const persona = window.AI_PERSONAS[selectedAiPersona];
+
+  if (history.length === 0) {
+    container.innerHTML = `
+      <div class="d-flex gap-2 mb-3">
+        <img src="${persona.avatar}" class="rounded-circle border" width="36" height="36" alt="${persona.name}">
+        <div class="bg-body-tertiary p-3 rounded-4 shadow-sm" style="max-width: 80%;">
+          <div class="fw-bold small text-primary mb-1">${persona.name}</div>
+          <div class="text-body">${persona.greeting}</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = history.map(item => {
+    const isMe = item.sender === "user";
+    return `
+      <div class="d-flex gap-2 mb-3 ${isMe ? 'justify-content-end' : ''}">
+        ${!isMe ? `<img src="${persona.avatar}" class="rounded-circle border" width="36" height="36" alt="${persona.name}">` : ''}
+        <div class="p-3 rounded-4 shadow-sm ${isMe ? 'bg-primary text-white' : 'bg-body-tertiary text-body'}" style="max-width: 80%;">
+          ${!isMe ? `<div class="fw-bold small text-primary mb-1">${persona.name}</div>` : ''}
+          <div>${escapeHtml(item.text)}</div>
+        </div>
+        ${isMe ? `<img src="${currentUser?.photoURL || 'https://api.dicebear.com/7.x/initials/svg?seed=Me'}" class="rounded-circle border" width="36" height="36" alt="Me">` : ''}
+      </div>
+    `;
+  }).join("");
+
+  container.scrollTop = container.scrollHeight;
+}
+
+async function handleSendAiPersonaMessage(e) {
+  e.preventDefault();
+  const input = document.getElementById("ai-persona-input");
+  const text = input ? input.value.trim() : "";
+  if (!text) return;
+
+  input.value = "";
+
+  // Append user message to view
+  const container = document.getElementById("ai-persona-messages");
+  if (container) {
+    container.insertAdjacentHTML("beforeend", `
+      <div class="d-flex gap-2 mb-3 justify-content-end">
+        <div class="bg-primary text-white p-3 rounded-4 shadow-sm" style="max-width: 80%;">
+          ${escapeHtml(text)}
+        </div>
+        <img src="${currentUser?.photoURL || 'https://api.dicebear.com/7.x/initials/svg?seed=Me'}" class="rounded-circle border" width="36" height="36" alt="Me">
+      </div>
+    `);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // Generate Persona Response
+  if (window.generatePersonaResponse) {
+    const reply = await window.generatePersonaResponse(selectedAiPersona, text);
+    renderAiPersonaChat();
+    if (window.completeQuest) completeQuest("aiChat", 60, "Mind Meld");
+  }
+}
+
+// -------------------------------------------------------------
+// 9. Decentralized Votekick Feature (24-Hour Suspension)
+// -------------------------------------------------------------
+const ACTIVE_VOTEKICK_KEY = "circlo_active_votekick_state";
+const VOTEKICK_THRESHOLD = 3;
+
+function initVotekickSystem() {
+  const raw = localStorage.getItem(ACTIVE_VOTEKICK_KEY);
+  if (raw) {
+    try {
+      activeVotekick = JSON.parse(raw);
+      if (Date.now() > activeVotekick.expiresAt) {
+        activeVotekick = null;
+        localStorage.removeItem(ACTIVE_VOTEKICK_KEY);
+      }
+    } catch (e) {}
+  }
+  renderActiveVotekickBanner();
+}
+
+function openVotekickModal(targetUid, targetName) {
+  if (!assertNotGuest("participate in community votekick")) return;
+
+  const targetIdInput = document.getElementById("votekick-target-id");
+  const targetNameEl = document.getElementById("votekick-target-name");
+  if (targetIdInput) targetIdInput.value = targetUid;
+  if (targetNameEl) targetNameEl.textContent = `@${targetName}`;
+
+  const modalEl = document.getElementById("votekickModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function handleInitiateVotekick(e) {
+  e.preventDefault();
+  if (!assertNotGuest("start a votekick")) return;
+
+  const targetId = document.getElementById("votekick-target-id").value;
+  const reasonSelect = document.getElementById("votekick-reason-select");
+  const reason = reasonSelect ? reasonSelect.value : "Inappropriate behavior";
+
+  activeVotekick = {
+    targetUid: targetId,
+    targetName: document.getElementById("votekick-target-name").textContent,
+    reason: reason,
+    initiator: currentUser.displayName || "Member",
+    kickVotes: [currentUser.uid],
+    pardonVotes: [],
+    expiresAt: Date.now() + 5 * 60 * 1000 // 5 minutes to vote
+  };
+
+  localStorage.setItem(ACTIVE_VOTEKICK_KEY, JSON.stringify(activeVotekick));
+  renderActiveVotekickBanner();
+
+  const modalEl = document.getElementById("votekickModal");
+  if (modalEl) {
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  }
+
+  showToast(`🛡️ Votekick initiated for ${activeVotekick.targetName}. Needs ${VOTEKICK_THRESHOLD} votes to kick.`, "warning");
+}
+
+function castVotekickVote(type) {
+  if (!assertNotGuest("vote in votekick")) return;
+  if (!activeVotekick) return;
+
+  const uid = currentUser.uid;
+  if (activeVotekick.kickVotes.includes(uid) || activeVotekick.pardonVotes.includes(uid)) {
+    showToast("You have already voted on this votekick!", "info");
+    return;
+  }
+
+  if (type === "kick") {
+    activeVotekick.kickVotes.push(uid);
+  } else {
+    activeVotekick.pardonVotes.push(uid);
+  }
+
+  // Check threshold
+  if (activeVotekick.kickVotes.length >= VOTEKICK_THRESHOLD) {
+    executeKick(activeVotekick.targetUid, activeVotekick.targetName);
+    activeVotekick = null;
+    localStorage.removeItem(ACTIVE_VOTEKICK_KEY);
+    renderActiveVotekickBanner();
+    return;
+  }
+
+  localStorage.setItem(ACTIVE_VOTEKICK_KEY, JSON.stringify(activeVotekick));
+  renderActiveVotekickBanner();
+  showToast("Your vote has been counted! 🗳️", "success");
+}
+
+function executeKick(targetUid, targetName) {
+  const KICKED_KEY = "circlo_kicked_users_v1";
+  const raw = localStorage.getItem(KICKED_KEY);
+  let kicked = {};
+  if (raw) { try { kicked = JSON.parse(raw); } catch (e) {} }
+
+  kicked[targetUid] = {
+    targetName,
+    kickedAt: Date.now(),
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
+  };
+  localStorage.setItem(KICKED_KEY, JSON.stringify(kicked));
+
+  showToast(`🚨 ${targetName} was suspended for 24 hours by community vote!`, "danger");
+}
+
+function renderActiveVotekickBanner() {
+  const banner = document.getElementById("active-votekick-banner");
+  if (!banner) return;
+
+  if (!activeVotekick) {
+    banner.classList.add("d-none");
+    return;
+  }
+
+  banner.classList.remove("d-none");
+  banner.innerHTML = `
+    <div class="alert alert-warning border-warning shadow-sm rounded-4 mb-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="fs-2 text-warning"><i class="bi bi-shield-exclamation"></i></div>
+        <div>
+          <strong class="d-block">Decentralized Votekick Active</strong>
+          <span class="small text-muted">Target: <strong>${activeVotekick.targetName}</strong> • Reason: <em>${activeVotekick.reason}</em></span>
+          <div class="small mt-1">Votes: <span class="badge bg-danger">${activeVotekick.kickVotes.length} Kick</span> vs <span class="badge bg-secondary">${activeVotekick.pardonVotes.length} Pardon</span> (Target: ${VOTEKICK_THRESHOLD})</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-danger rounded-pill px-3" onclick="castVotekickVote('kick')">
+          <i class="bi bi-hand-thumbs-down me-1"></i> Vote Kick
+        </button>
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="castVotekickVote('pardon')">
+          <i class="bi bi-hand-thumbs-up me-1"></i> Pardon
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// -------------------------------------------------------------
+// 10. Admin Moderation Capabilities (Password: "circlo")
+// -------------------------------------------------------------
+function adminBanUser(uid, name) {
+  if (!isAdmin) return;
+  if (!confirm(`[ADMIN] Immediately ban ${name} from Circlo?`)) return;
+
+  executeKick(uid, name);
+  showToast(`👑 [ADMIN] User ${name} has been banned for 24 hours.`, "danger");
+}
+
+function adminBroadcastAlert() {
+  if (!isAdmin) return;
+  const text = prompt("[ADMIN] Enter global announcement text:");
+  if (!text) return;
+
+  showToast(`📢 GLOBAL ANNOUNCEMENT: ${text}`, "warning");
+  if (db) {
+    db.collection("messages").add({
+      text: `📢 [GLOBAL ALERT]: ${text}`,
+      authorId: "admin",
+      authorName: "👑 Circlo Administrator",
+      authorPhoto: "https://api.dicebear.com/7.x/bottts/svg?seed=AdminCrown&backgroundColor=ef4444",
+      isBot: false,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
+}
+
+// -------------------------------------------------------------
+// 11. Utility Helpers & Exports
 // -------------------------------------------------------------
 function openCreatePostModal(preselectedCommunityId) {
+  if (!assertNotGuest("publish a post")) return;
+
   if (preselectedCommunityId) {
     const select = document.getElementById("post-community-select");
     if (select) select.value = preselectedCommunityId;
@@ -820,7 +1463,38 @@ function openCreatePostModal(preselectedCommunityId) {
 }
 
 function openCreateCommunityModal() {
+  if (!assertNotGuest("create a new community")) return;
+
   const modalEl = document.getElementById("createCommunityModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function openCreateStoryModal() {
+  if (!assertNotGuest("share a story")) return;
+
+  const modalEl = document.getElementById("createStoryModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function openMinigamesModal() {
+  if (window.initRiddleGame) window.initRiddleGame();
+  const modalEl = document.getElementById("minigamesModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
+function openEditProfileModal() {
+  if (!assertNotGuest("design your profile")) return;
+
+  const modalEl = document.getElementById("editProfileModal");
   if (modalEl) {
     const modal = new bootstrap.Modal(modalEl);
     modal.show();
@@ -920,6 +1594,14 @@ window.initAppFeed = initAppFeed;
 window.switchCommunity = switchCommunity;
 window.openCreatePostModal = openCreatePostModal;
 window.openCreateCommunityModal = openCreateCommunityModal;
+window.openCreateStoryModal = openCreateStoryModal;
+window.openMinigamesModal = openMinigamesModal;
+window.openAiModeModal = openAiModeModal;
+window.openEditProfileModal = openEditProfileModal;
+window.openVotekickModal = openVotekickModal;
+window.castVotekickVote = castVotekickVote;
+window.adminBanUser = adminBanUser;
+window.adminBroadcastAlert = adminBroadcastAlert;
 window.toggleLikePost = toggleLikePost;
 window.togglePostComments = togglePostComments;
 window.handleSendComment = handleSendComment;
@@ -927,3 +1609,5 @@ window.deletePost = deletePost;
 window.toggleJoinCommunity = toggleJoinCommunity;
 window.copyPostLink = copyPostLink;
 window.showToast = showToast;
+window.switchAiPersona = switchAiPersona;
+window.viewStory = viewStory;

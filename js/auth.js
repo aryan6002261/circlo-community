@@ -1,31 +1,48 @@
 /**
- * Circlo Community - Authentication System
- * Handles Gmail / Google Sign-In, Email Sign-In, and User Profile sync with Firestore
+ * Circlo Community - Enhanced Authentication & Permissions
+ * Supports: Google Sign-In, Admin Mode (password: "circlo"), Guest Protections, and Profile Customization
  */
 
 let currentUser = null;
 let currentUserProfile = null;
+let isAdmin = false;
 
-// Initialize Auth listeners and bindings
+// Kicked & Banned Users storage key
+const KICKED_USERS_KEY = "circlo_kicked_users_v1";
+
 function initAuth() {
   if (!auth) {
     showAuthError("Firebase Auth is not available.");
     return;
   }
 
-  // Check if opened from file:// protocol
+  // Check if current user was kicked/suspended
+  checkSuspensionStatus();
+
+  // Check file:// environment
   checkEnvironment();
 
-  // Listen for Auth changes
+  // Load saved Admin state if any
+  if (sessionStorage.getItem("circlo_admin_session") === "true") {
+    isAdmin = true;
+    updateAdminBadge();
+  }
+
+  // Listen for Firebase Auth changes
   auth.onAuthStateChanged(async (user) => {
     if (user) {
       currentUser = user;
+      currentUser.isGuest = user.isAnonymous || false;
       await syncUserProfile(user);
       renderUserUI(user);
       showAppScreen();
       if (window.initAppFeed) {
         window.initAppFeed(user);
       }
+    } else if (currentUser && currentUser.isGuest) {
+      // Kept in simulated guest session
+      renderUserUI(currentUser);
+      showAppScreen();
     } else {
       currentUser = null;
       currentUserProfile = null;
@@ -33,7 +50,7 @@ function initAuth() {
     }
   });
 
-  // Attach event listeners to buttons
+  // Event bindings
   const googleLoginBtn = document.getElementById("google-login-btn");
   if (googleLoginBtn) {
     googleLoginBtn.addEventListener("click", handleGoogleLogin);
@@ -52,6 +69,18 @@ function initAuth() {
   const guestLoginBtn = document.getElementById("guest-login-btn");
   if (guestLoginBtn) {
     guestLoginBtn.addEventListener("click", handleGuestLogin);
+  }
+
+  // Admin login trigger
+  const adminLoginBtn = document.getElementById("admin-login-submit-btn");
+  if (adminLoginBtn) {
+    adminLoginBtn.addEventListener("click", handleAdminLogin);
+  }
+
+  // Profile Customizer Form
+  const profileForm = document.getElementById("edit-profile-form");
+  if (profileForm) {
+    profileForm.addEventListener("submit", handleSaveProfile);
   }
 }
 
@@ -80,18 +109,20 @@ async function handleGoogleLogin() {
 
     const result = await auth.signInWithPopup(googleProvider);
     const user = result.user;
+    currentUser = user;
+    currentUser.isGuest = false;
     showToast(`Welcome back, ${user.displayName || "friend"}!`, "success");
   } catch (error) {
     console.error("Google Auth error:", error);
     if (error.message === "FILE_PROTOCOL_RESTRICTION" || error.code === "auth/operation-not-supported-in-this-environment") {
       showAuthError(
-        "<strong>Note for local file:</strong> Google Sign-In requires an HTTP/HTTPS address (like localhost or your live Vercel deploy) due to browser security restrictions on <code>file:///</code>.<br>" +
-        "You can click <strong>'Guest / Demo Mode'</strong> below to test immediately, or deploy to Vercel where Gmail login works seamlessly!"
+        "<strong>Note for local file:</strong> Google Sign-In requires an HTTP/HTTPS domain (like your Vercel deploy or localhost) due to browser security restrictions on <code>file:///</code>.<br>" +
+        "You can click <strong>'Guest / Demo Access'</strong> below to test right now, or deploy to Vercel where Gmail login runs instantly!"
       );
     } else if (error.code === "auth/popup-closed-by-user") {
-      showAuthError("Google Sign-In was cancelled.");
+      showAuthError("Google Sign-In was closed.");
     } else if (error.code === "auth/unauthorized-domain") {
-      showAuthError("This domain is not yet whitelisted in Firebase Console. You can add it in Firebase Auth Settings -> Authorized Domains.");
+      showAuthError("Domain not yet whitelisted in Firebase Console. Add it under Firebase Auth -> Authorized Domains.");
     } else {
       showAuthError(error.message || "Failed to sign in with Google.");
     }
@@ -146,9 +177,13 @@ async function handleEmailAuth(e) {
       if (name && userCred.user) {
         await userCred.user.updateProfile({ displayName: name });
       }
+      currentUser = userCred.user;
+      currentUser.isGuest = false;
       showToast("Account created successfully!", "success");
     } else {
-      await auth.signInWithEmailAndPassword(email, password);
+      const userCred = await auth.signInWithEmailAndPassword(email, password);
+      currentUser = userCred.user;
+      currentUser.isGuest = false;
       showToast("Signed in successfully!", "success");
     }
   } catch (error) {
@@ -159,29 +194,19 @@ async function handleEmailAuth(e) {
   }
 }
 
-// Guest / Demo Login (Instant local preview without credentials)
+// Guest / Demo Login (Restricted permissions to protect other users)
 async function handleGuestLogin() {
   clearAuthMessages();
   setAuthLoading(true, "Logging in as Guest...");
 
   try {
-    // Attempt anonymous login if supported by Firebase
-    try {
-      await auth.signInAnonymously();
-      showToast("Signed in as Guest Explorer!", "info");
-      return;
-    } catch (anonErr) {
-      console.warn("Anonymous auth not enabled in Firebase, using simulated local session:", anonErr);
-    }
-
-    // Fallback: Local simulated session for file:/// testing
-    const guestUid = "guest_" + Math.random().toString(36).substring(2, 9);
+    const guestId = "guest_" + Math.random().toString(36).substring(2, 8);
     const guestUser = {
-      uid: guestUid,
-      displayName: "World Explorer (" + guestUid.substring(6) + ")",
+      uid: guestId,
+      displayName: "Guest (" + guestId.substring(6) + ")",
       email: "guest@circlo.world",
-      photoURL: "https://api.dicebear.com/7.x/bottts/svg?seed=" + guestUid,
-      isAnonymous: true
+      photoURL: `https://api.dicebear.com/7.x/bottts/svg?seed=${guestId}`,
+      isGuest: true
     };
 
     currentUser = guestUser;
@@ -190,7 +215,7 @@ async function handleGuestLogin() {
     if (window.initAppFeed) {
       window.initAppFeed(guestUser);
     }
-    showToast("Entered in Guest mode. Connect, post, and explore!", "info");
+    showToast("Entered in Guest mode. Sign in with Google to post or chat!", "info");
   } catch (err) {
     showAuthError("Guest access error: " + err.message);
   } finally {
@@ -198,15 +223,85 @@ async function handleGuestLogin() {
   }
 }
 
+// Guard: Check if action is restricted for Guests
+function assertNotGuest(actionName = "this action") {
+  if (currentUser && currentUser.isGuest) {
+    const modalEl = document.getElementById("guestRestrictionModal");
+    const actionEl = document.getElementById("guest-restricted-action-name");
+    if (actionEl) actionEl.textContent = actionName;
+    if (modalEl) {
+      const modal = new bootstrap.Modal(modalEl);
+      modal.show();
+    } else {
+      showToast(`🔒 Guest Mode: Please sign in with Google to ${actionName}.`, "warning");
+    }
+    return false;
+  }
+  return true;
+}
+
+// -------------------------------------------------------------
+// Admin Mode Authentication (Password: "circlo")
+// -------------------------------------------------------------
+function handleAdminLogin(e) {
+  if (e) e.preventDefault();
+  const input = document.getElementById("admin-password-input");
+  const pwd = input ? input.value.trim() : "";
+  const errEl = document.getElementById("admin-login-error");
+
+  if (pwd === "circlo") {
+    isAdmin = true;
+    sessionStorage.setItem("circlo_admin_session", "true");
+    if (errEl) errEl.classList.add("d-none");
+    
+    // Close modal
+    const modalEl = document.getElementById("adminLoginModal");
+    if (modalEl) {
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+    }
+
+    updateAdminBadge();
+    showToast("👑 Admin Mode Activated! Full moderation privileges granted.", "success");
+    openAdminControlModal();
+  } else {
+    if (errEl) {
+      errEl.textContent = "Invalid Admin Password! Please try again.";
+      errEl.classList.remove("d-none");
+    }
+  }
+}
+
+function updateAdminBadge() {
+  const adminBadges = document.querySelectorAll(".admin-status-indicator");
+  adminBadges.forEach(b => {
+    if (isAdmin) {
+      b.classList.remove("d-none");
+    } else {
+      b.classList.add("d-none");
+    }
+  });
+}
+
+function openAdminControlModal() {
+  const modalEl = document.getElementById("adminDashboardModal");
+  if (modalEl) {
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+  }
+}
+
 // Sign Out
 async function handleLogout() {
   try {
+    isAdmin = false;
+    sessionStorage.removeItem("circlo_admin_session");
+    updateAdminBadge();
     if (auth && auth.currentUser) {
       await auth.signOut();
-    } else {
-      currentUser = null;
-      showLoginScreen();
     }
+    currentUser = null;
+    showLoginScreen();
     showToast("You have been signed out.", "info");
   } catch (error) {
     console.error("Sign out error:", error);
@@ -214,7 +309,7 @@ async function handleLogout() {
   }
 }
 
-// Synchronize or create user profile document in Firestore
+// Sync user profile to Firestore
 async function syncUserProfile(user) {
   if (!db || !user) return;
   try {
@@ -232,18 +327,18 @@ async function syncUserProfile(user) {
     if (!doc.exists) {
       profileData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
       profileData.bio = "Connecting to communities around the world.";
+      profileData.bannerColor = "linear-gradient(135deg, #4f46e5, #7c3aed)";
+      profileData.badge = "🚀 Explorer";
       await userRef.set(profileData);
       currentUserProfile = profileData;
     } else {
       await userRef.update({
-        displayName: profileData.displayName,
-        photoURL: profileData.photoURL,
         lastActive: profileData.lastActive
       });
-      currentUserProfile = { ...doc.data(), ...profileData };
+      currentUserProfile = { ...doc.data() };
     }
   } catch (error) {
-    console.warn("User profile sync notice (may be offline or permissions):", error);
+    console.warn("User profile sync notice:", error);
     currentUserProfile = {
       uid: user.uid,
       displayName: user.displayName || user.email?.split("@")[0] || "Global User",
@@ -253,10 +348,77 @@ async function syncUserProfile(user) {
   }
 }
 
-// Render User details across Navbar & Modals
+// Handle Profile Customization Save
+async function handleSaveProfile(e) {
+  e.preventDefault();
+  if (!currentUser) return;
+  if (!assertNotGuest("design your profile")) return;
+
+  const nameInput = document.getElementById("profile-name-input");
+  const bioInput = document.getElementById("profile-bio-input");
+  const avatarSelect = document.getElementById("profile-avatar-style");
+  const badgeSelect = document.getElementById("profile-badge-input");
+  const bannerSelect = document.getElementById("profile-banner-input");
+
+  const displayName = nameInput ? nameInput.value.trim() : currentUser.displayName;
+  const bio = bioInput ? bioInput.value.trim() : "";
+  const badge = badgeSelect ? badgeSelect.value : "🚀 Explorer";
+  const bannerColor = bannerSelect ? bannerSelect.value : "linear-gradient(135deg, #4f46e5, #7c3aed)";
+
+  let photoURL = currentUser.photoURL;
+  if (avatarSelect && avatarSelect.value !== "keep") {
+    photoURL = `https://api.dicebear.com/7.x/${avatarSelect.value}/svg?seed=${encodeURIComponent(displayName || currentUser.uid)}`;
+  }
+
+  try {
+    if (db && !currentUser.isGuest) {
+      await db.collection("users").doc(currentUser.uid).update({
+        displayName,
+        bio,
+        badge,
+        bannerColor,
+        photoURL
+      });
+    }
+
+    if (auth.currentUser) {
+      await auth.currentUser.updateProfile({
+        displayName,
+        photoURL
+      });
+    }
+
+    currentUser.displayName = displayName;
+    currentUser.photoURL = photoURL;
+    currentUserProfile = {
+      ...currentUserProfile,
+      displayName,
+      bio,
+      badge,
+      bannerColor,
+      photoURL
+    };
+
+    renderUserUI(currentUser);
+
+    // Close modal
+    const modalEl = document.getElementById("editProfileModal");
+    if (modalEl) {
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+    }
+
+    showToast("Profile customized successfully! ✨", "success");
+  } catch (err) {
+    console.error("Save profile error:", err);
+    showToast("Failed to save profile: " + err.message, "danger");
+  }
+}
+
+// Render User details across Navbar & UI
 function renderUserUI(user) {
   const displayName = user.displayName || user.email?.split("@")[0] || "Explorer";
-  const userEmail = user.email || "No email";
+  const userEmail = user.email || (user.isGuest ? "Guest Mode" : "No email");
   const avatarUrl = user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
 
   const navUserName = document.getElementById("nav-user-name");
@@ -273,6 +435,44 @@ function renderUserUI(user) {
   }
   if (modalAuthorAvatar) modalAuthorAvatar.src = avatarUrl;
   if (modalAuthorName) modalAuthorName.textContent = displayName;
+
+  // Guest Indicator badge in user dropdown
+  const guestBadge = document.getElementById("nav-guest-indicator");
+  if (guestBadge) {
+    if (user.isGuest) {
+      guestBadge.classList.remove("d-none");
+    } else {
+      guestBadge.classList.add("d-none");
+    }
+  }
+
+  // Populate profile edit form values
+  const nameInput = document.getElementById("profile-name-input");
+  const bioInput = document.getElementById("profile-bio-input");
+  if (nameInput) nameInput.value = displayName;
+  if (bioInput && currentUserProfile?.bio) bioInput.value = currentUserProfile.bio;
+}
+
+// Check if user is suspended/kicked by votekick or admin
+function checkSuspensionStatus() {
+  const raw = localStorage.getItem(KICKED_USERS_KEY);
+  if (!raw) return;
+
+  try {
+    const kicked = JSON.parse(raw);
+    const now = Date.now();
+    for (const id in kicked) {
+      if (kicked[id].expiresAt > now) {
+        // If current user matches kicked UID
+        if (currentUser && currentUser.uid === id) {
+          const hoursLeft = Math.ceil((kicked[id].expiresAt - now) / (1000 * 60 * 60));
+          alert(`⚠️ Community Notice: You have been suspended by community votekick for ${hoursLeft} more hours.`);
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Suspension check:", e);
+  }
 }
 
 // UI Visibility Switches
@@ -323,7 +523,8 @@ function setAuthLoading(isLoading, message = "Please wait...") {
   });
 }
 
-// Export functions to global scope
+// Global scope exports
 window.initAuth = initAuth;
 window.toggleAuthMode = toggleAuthMode;
-
+window.assertNotGuest = assertNotGuest;
+window.openAdminControlModal = openAdminControlModal;

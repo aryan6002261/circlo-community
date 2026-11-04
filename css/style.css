@@ -1,10 +1,11 @@
 /* ==========================================================================
-   Circlo Community - Modern Bootstrap 5 Stylesheet
+   Circlo Community - Modern Bootstrap 5 Stylesheet & Dark Mode
    ========================================================================== */
 
 :root {
   --circlo-primary: #4f46e5;
   --circlo-primary-hover: #4338ca;
+  --circlo-accent: #7c3aed;
   --circlo-bg: #f8fafc;
   --circlo-card-bg: #ffffff;
   --circlo-border: #e2e8f0;
@@ -14,39 +15,88 @@
   --bs-primary-rgb: 79, 70, 229;
 }
 
+[data-bs-theme="dark"] {
+  --circlo-bg: #0b0f19;
+  --circlo-card-bg: #111827;
+  --circlo-border: #1f2937;
+  --circlo-text: #f3f4f6;
+  --circlo-muted: #9ca3af;
+  background-color: var(--circlo-bg);
+  color: var(--circlo-text);
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--circlo-bg);
   color: var(--circlo-text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Navbar */
 .navbar-brand .brand-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   background: linear-gradient(135deg, #4f46e5, #7c3aed);
-  border-radius: 10px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-weight: bold;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  font-size: 1.25rem;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
 }
 
 .search-input-group .form-control {
-  background-color: #f1f5f9;
+  background-color: rgba(148, 163, 184, 0.12);
   border: 1px solid transparent;
   transition: all 0.2s ease;
 }
 
 .search-input-group .form-control:focus {
-  background-color: #ffffff;
+  background-color: var(--bs-body-bg);
   border-color: var(--circlo-primary);
-  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+}
+
+/* Stories Tray */
+.stories-scroll-container {
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.story-ring {
+  background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6);
+  padding: 3px;
+  transition: transform 0.2s ease;
+}
+
+.story-ring-add {
+  background: linear-gradient(45deg, #94a3b8, #cbd5e1);
+}
+
+.story-item:hover .story-ring {
+  transform: scale(1.06);
+}
+
+/* Instant Status Ticker */
+.instant-status-ticker {
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding-bottom: 6px;
+}
+
+.instant-status-pill {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.instant-status-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
 /* Auth Screen */
@@ -55,7 +105,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top left, #eff6ff 0%, #f8fafc 100%);
+  background: radial-gradient(circle at top left, rgba(79, 70, 229, 0.08) 0%, var(--circlo-bg) 100%);
   padding: 24px 16px;
 }
 
@@ -63,21 +113,21 @@ body {
   max-width: 440px;
   width: 100%;
   border-radius: 24px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.07);
+  border: 1px solid var(--circlo-border);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1);
 }
 
 .auth-logo-badge {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   background: linear-gradient(135deg, #4f46e5, #9333ea);
-  border-radius: 16px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-size: 2rem;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+  font-size: 2.2rem;
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35);
 }
 
 /* Google Sign In Button */
@@ -103,24 +153,20 @@ body {
   transform: translateY(-1px);
 }
 
-.btn-google:active {
-  transform: translateY(0);
-}
-
-/* Banners */
+/* Welcome Banner */
 .welcome-banner {
   background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
 }
 
 /* Sidebar navigation */
 .community-nav-item {
-  color: #475569;
+  color: var(--bs-body-color);
   background-color: transparent;
   transition: all 0.15s ease-in-out;
 }
 
 .community-nav-item:hover {
-  background-color: #f1f5f9;
+  background-color: rgba(148, 163, 184, 0.12);
   color: var(--circlo-primary);
 }
 
@@ -137,12 +183,42 @@ body {
 
 .post-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.12) !important;
 }
 
-/* Transitions */
-.transition-all {
-  transition: all 0.2s ease-in-out;
+/* AI Persona Pills */
+.ai-persona-pill {
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.ai-persona-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.ai-persona-pill.active {
+  border-color: var(--circlo-primary) !important;
+  background-color: rgba(79, 70, 229, 0.08) !important;
+}
+
+/* Minigame: Riddle Boxes */
+.riddle-box {
+  border: 2px solid var(--circlo-border);
+  transition: all 0.2s ease;
+}
+
+/* Minigame: Reflex Box */
+#reflex-box {
+  height: 180px;
+  cursor: pointer;
+  border-radius: 20px;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+#reflex-box:active {
+  transform: scale(0.98);
 }
 
 /* Chat container */
@@ -150,6 +226,15 @@ body {
   height: 380px;
   overflow-y: auto;
   scroll-behavior: smooth;
+}
+
+/* Utility classes */
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.transition-all {
+  transition: all 0.2s ease-in-out;
 }
 
 /* Custom Scrollbars */
@@ -161,15 +246,14 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #94a3b8;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #64748b;
 }
 
 /* Toast Container */
 .toast-container {
   z-index: 1090;
 }
-
