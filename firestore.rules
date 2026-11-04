@@ -6,34 +6,37 @@ service cloud.firestore {
     // User profiles
     match /users/{userId} {
       allow read: if request.auth != null;
-
-      allow create: if request.auth != null
-        && request.auth.uid == userId;
-
-      allow update: if request.auth != null
-        && request.auth.uid == userId;
-
-      allow delete: if request.auth != null
-        && request.auth.uid == userId;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
     // Communities
     match /communities/{communityId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
+      allow read: if true;
+      allow create, update: if request.auth != null;
     }
 
     // Posts
     match /posts/{postId} {
-      allow read: if request.auth != null;
+      allow read: if true;
+      allow create, update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+
+      // Post comments subcollection
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow delete: if request.auth != null && request.auth.uid == resource.data.authorId;
+      }
+    }
+
+    // Worldwide Live Chat Messages
+    match /messages/{messageId} {
+      allow read: if true;
       allow create: if request.auth != null;
-      allow update: if request.auth != null;
       allow delete: if request.auth != null && request.auth.uid == resource.data.authorId;
     }
 
-    // Everything else is locked for now.
-    // We'll add comments, etc. as we build them.
+    // Lock down everything else
     match /{document=**} {
       allow read, write: if false;
     }

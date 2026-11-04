@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "framework": null,
+  "cleanUrls": true,
+  "buildCommand": null,
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/((?!css/|js/|public/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

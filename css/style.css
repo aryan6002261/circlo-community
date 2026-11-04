@@ -1,0 +1,175 @@
+/* ==========================================================================
+   Circlo Community - Modern Bootstrap 5 Stylesheet
+   ========================================================================== */
+
+:root {
+  --circlo-primary: #4f46e5;
+  --circlo-primary-hover: #4338ca;
+  --circlo-bg: #f8fafc;
+  --circlo-card-bg: #ffffff;
+  --circlo-border: #e2e8f0;
+  --circlo-text: #0f172a;
+  --circlo-muted: #64748b;
+  --bs-primary: #4f46e5;
+  --bs-primary-rgb: 79, 70, 229;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--circlo-bg);
+  color: var(--circlo-text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Navbar */
+.navbar-brand .brand-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 1.2rem;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+.search-input-group .form-control {
+  background-color: #f1f5f9;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.search-input-group .form-control:focus {
+  background-color: #ffffff;
+  border-color: var(--circlo-primary);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+}
+
+/* Auth Screen */
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top left, #eff6ff 0%, #f8fafc 100%);
+  padding: 24px 16px;
+}
+
+.auth-card {
+  max-width: 440px;
+  width: 100%;
+  border-radius: 24px;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.07);
+}
+
+.auth-logo-badge {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #4f46e5, #9333ea);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 2rem;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+}
+
+/* Google Sign In Button */
+.btn-google {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.btn-google:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+}
+
+.btn-google:active {
+  transform: translateY(0);
+}
+
+/* Banners */
+.welcome-banner {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+}
+
+/* Sidebar navigation */
+.community-nav-item {
+  color: #475569;
+  background-color: transparent;
+  transition: all 0.15s ease-in-out;
+}
+
+.community-nav-item:hover {
+  background-color: #f1f5f9;
+  color: var(--circlo-primary);
+}
+
+.community-nav-item.active {
+  background-color: var(--circlo-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Post Cards */
+.post-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid var(--circlo-border) !important;
+}
+
+.post-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Transitions */
+.transition-all {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Chat container */
+#chat-messages-container {
+  height: 380px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Toast Container */
+.toast-container {
+  z-index: 1090;
+}
+

@@ -1,13 +1,462 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>circlo</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Circlo — Global Community Network</title>
+  <link rel="icon" type="image/png" href="./public/icons/icon-192.png">
+
+  <!-- Bootstrap 5.3.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Circlo Custom Stylesheet -->
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+  <!-- ========================================================================= -->
+  <!-- 1. LOGIN / AUTHENTICATION SCREEN (Shown when not logged in)              -->
+  <!-- ========================================================================= -->
+  <div id="auth-screen" class="auth-container">
+    <div class="card auth-card bg-white p-4 p-md-5">
+      
+      <!-- Brand Logo & Header -->
+      <div class="text-center mb-4">
+        <div class="auth-logo-badge mb-3">◈</div>
+        <h2 class="fw-bold text-dark mb-1">Circlo</h2>
+        <p class="text-secondary small">Connect with communities around the world in real-time</p>
+      </div>
+
+      <!-- Protocol Notice for file:// (Helpful user guidance) -->
+      <div id="file-protocol-warning" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert">
+        <i class="bi bi-info-circle-fill me-1"></i>
+        <strong>Local File Detected:</strong> Google OAuth popups require an HTTP/HTTPS address (like Vercel or localhost) due to browser security restrictions on <code>file:///</code>. You can deploy to Vercel for Gmail sign-in, or use <strong>Guest Mode</strong> below to test right now!
+      </div>
+
+      <!-- Auth Error Notification Alert -->
+      <div id="auth-error-alert" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+
+      <!-- Loading State Indicator -->
+      <div id="auth-spinner" class="text-center my-3 d-none">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        <span class="spinner-text text-secondary small">Connecting...</span>
+      </div>
+
+      <!-- PRIMARY: Continue with Google / Gmail -->
+      <button id="google-login-btn" type="button" class="btn btn-google w-100 auth-action-btn mb-3">
+        <svg width="20" height="20" viewBox="0 0 48 48" class="flex-shrink-0">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.79l7.97-6.2z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Sign in with Google / Gmail</span>
+      </button>
+
+      <!-- Divider -->
+      <div class="position-relative text-center my-3">
+        <hr class="text-secondary opacity-25">
+        <span class="position-absolute top-50 start-50 translate-middle bg-white px-2 small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">or</span>
+      </div>
+
+      <!-- Email / Password Authentication Form -->
+      <form id="email-auth-form" class="mb-3">
+        <div id="name-field-container" class="mb-3 d-none">
+          <label for="auth-name" class="form-label small fw-medium text-secondary">Your Name</label>
+          <input type="text" class="form-control rounded-3" id="auth-name" placeholder="John Doe">
+        </div>
+        <div class="mb-3">
+          <label for="auth-email" class="form-label small fw-medium text-secondary">Email address</label>
+          <input type="email" class="form-control rounded-3" id="auth-email" placeholder="name@example.com" required>
+        </div>
+        <div class="mb-3">
+          <label for="auth-password" class="form-label small fw-medium text-secondary">Password</label>
+          <input type="password" class="form-control rounded-3" id="auth-password" placeholder="••••••••" required>
+        </div>
+        <button id="email-submit-btn" type="submit" class="btn btn-primary w-100 rounded-3 auth-action-btn fw-semibold py-2">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Toggle between Sign In / Sign Up -->
+      <div class="text-center mb-3">
+        <button type="button" class="btn btn-link text-decoration-none small text-secondary p-0" id="toggle-auth-link" onclick="toggleAuthMode()">
+          Don't have an account? <strong>Sign Up</strong>
+        </button>
+      </div>
+
+      <!-- Instant Guest / Local Demo Access -->
+      <div class="text-center pt-2 border-top">
+        <button id="guest-login-btn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1">
+          <i class="bi bi-person-badge me-1"></i> Quick Guest / Demo Access
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- 2. MAIN APPLICATION SCREEN (Shown when authenticated)                    -->
+  <!-- ========================================================================= -->
+  <div id="app-screen" class="d-none">
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-2">
+      <div class="container-fluid px-lg-4">
+        
+        <!-- Brand Logo & Identity -->
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark fs-4 me-4" href="#" onclick="switchCommunity('all'); return false;">
+          <span class="brand-icon">◈</span>
+          <span>Circlo</span>
+        </a>
+
+        <!-- Global Search Bar -->
+        <div class="search-input-group flex-grow-1 mx-2 mx-md-4" style="max-width: 480px;">
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-0 text-muted ps-3">
+              <i class="bi bi-search"></i>
+            </span>
+            <input 
+              id="global-search-input" 
+              type="text" 
+              class="form-control border-0 rounded-pill py-2 ps-1" 
+              placeholder="Search posts, topics, communities..."
+            >
+          </div>
+        </div>
+
+        <!-- Right Action Controls & User Profile -->
+        <div class="d-flex align-items-center gap-2">
+          
+          <!-- Create Post Trigger -->
+          <button class="btn btn-primary rounded-pill px-3 py-2 fw-medium shadow-sm d-flex align-items-center gap-2" onclick="openCreatePostModal()">
+            <i class="bi bi-plus-lg"></i>
+            <span class="d-none d-sm-inline">Create Post</span>
+          </button>
+
+          <!-- User Profile Dropdown -->
+          <div class="dropdown">
+            <button class="btn btn-light rounded-pill p-1 ps-2 pe-3 d-flex align-items-center gap-2 border" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <img id="nav-user-avatar" src="https://api.dicebear.com/7.x/initials/svg?seed=User" class="rounded-circle border" width="32" height="32" alt="Profile">
+              <span id="nav-user-name" class="fw-semibold small text-truncate d-none d-md-inline" style="max-width: 120px;">Explorer</span>
+              <i class="bi bi-chevron-down text-muted small"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2 p-2" style="min-width: 220px;">
+              <li class="px-3 py-2 border-bottom mb-1">
+                <div class="fw-bold text-dark text-truncate" id="nav-user-email">user@circlo.world</div>
+                <div class="small text-success d-flex align-items-center gap-1">
+                  <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">● Online Worldwide</span>
+                </div>
+              </li>
+              <li>
+                <button class="dropdown-item rounded-2 d-flex align-items-center gap-2 py-2" onclick="openCreateCommunityModal()">
+                  <i class="bi bi-plus-circle text-primary"></i> Create Community
+                </button>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <button id="logout-btn" class="dropdown-item rounded-2 text-danger d-flex align-items-center gap-2 py-2">
+                  <i class="bi bi-box-arrow-right"></i> Sign Out
+                </button>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+
+      </div>
+    </header>
+
+
+    <!-- Main Page Layout (3-Column Grid) -->
+    <main class="container-fluid px-lg-4 py-4">
+      <div class="row g-4">
+
+        <!-- LEFT SIDEBAR: Navigation & Communities List -->
+        <aside class="col-12 col-md-4 col-lg-3">
+          <div class="position-sticky" style="top: 85px;">
+            
+            <!-- Quick Navigation Pills -->
+            <div class="card border-0 bg-white rounded-4 shadow-sm p-3 mb-3">
+              <div class="nav flex-column gap-1">
+                <button 
+                  id="nav-all-posts"
+                  class="btn text-start d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-medium active shadow-sm"
+                  onclick="switchCommunity('all')"
+                >
+                  <i class="bi bi-house-door-fill text-primary fs-5"></i>
+                  <span>Global Feed</span>
+                </button>
+
+                <!-- Trigger for Global Chat modal or view -->
+                <button 
+                  class="btn text-start d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-medium text-secondary"
+                  data-bs-toggle="offcanvas" 
+                  data-bs-target="#globalChatOffcanvas"
+                >
+                  <i class="bi bi-chat-quote-fill text-success fs-5"></i>
+                  <span>Live Global Chat</span>
+                  <span class="badge bg-success-subtle text-success rounded-pill ms-auto">LIVE</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Communities Explorer Card -->
+            <div class="card border-0 bg-white rounded-4 shadow-sm p-3">
+              <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+                <span class="text-uppercase small fw-bold text-muted">Communities</span>
+                <button class="btn btn-sm btn-light rounded-circle text-primary" onclick="openCreateCommunityModal()" title="Create Community">
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+              </div>
+
+              <!-- Real-time list of Communities from Firestore -->
+              <div id="sidebar-communities-list" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                <div class="text-center py-3 text-muted small">Loading communities...</div>
+              </div>
+
+              <div class="pt-3 border-top mt-2">
+                <button class="btn btn-outline-primary btn-sm w-100 rounded-pill" onclick="openCreateCommunityModal()">
+                  <i class="bi bi-plus-circle me-1"></i> New Community
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+
+
+        <!-- CENTER COLUMN: Feed Header, Banner, & Real-time Posts -->
+        <section class="col-12 col-md-8 col-lg-6">
+          
+          <!-- Dynamic Community Banner / Welcome -->
+          <div id="community-header-banner"></div>
+
+          <!-- Quick Post Composer Prompt Box -->
+          <div class="card border-0 bg-white rounded-4 p-3 shadow-sm mb-4">
+            <div class="d-flex align-items-center gap-3">
+              <img id="post-author-avatar" src="https://api.dicebear.com/7.x/initials/svg?seed=User" class="rounded-circle border" width="40" height="40" alt="Avatar">
+              <button class="btn btn-light rounded-pill flex-grow-1 text-start text-muted px-4 py-2 border-0" onclick="openCreatePostModal()">
+                What's on your mind? Share with the world...
+              </button>
+              <button class="btn btn-primary rounded-circle" style="width: 40px; height: 40px;" onclick="openCreatePostModal()">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Real-time Posts Feed (No dummy messages) -->
+          <div id="posts-feed-container">
+            <div class="text-center py-5">
+              <div class="spinner-border text-primary" role="status"></div>
+              <p class="text-muted mt-2">Connecting to global network...</p>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- RIGHT SIDEBAR: Live Global Chat & Network Status -->
+        <aside class="col-12 col-lg-3 d-none d-lg-block">
+          <div class="position-sticky" style="top: 85px;">
+            
+            <!-- Global Live Chat Widget Card -->
+            <div class="card border-0 bg-white rounded-4 shadow-sm p-3 mb-4">
+              <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge bg-success-subtle text-success p-2 rounded-circle">
+                    <span class="visually-hidden">Online</span>
+                  </span>
+                  <h6 class="fw-bold mb-0">Live Global Chat</h6>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Worldwide</span>
+              </div>
+
+              <!-- Live chat messages container -->
+              <div id="chat-messages-container" class="px-1 mb-3">
+                <div class="text-center text-muted p-4">
+                  <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                  <div class="small mt-1">Connecting chat...</div>
+                </div>
+              </div>
+
+              <!-- Chat send input -->
+              <form id="global-chat-form" class="d-flex gap-2">
+                <input 
+                  type="text" 
+                  id="global-chat-input" 
+                  class="form-control form-control-sm rounded-pill bg-light border-0 px-3" 
+                  placeholder="Say something to the world..." 
+                  required
+                >
+                <button type="submit" class="btn btn-primary btn-sm rounded-circle px-2 py-1">
+                  <i class="bi bi-send-fill"></i>
+                </button>
+              </form>
+            </div>
+
+            <!-- Global Platform Info -->
+            <div class="card border-0 bg-white rounded-4 shadow-sm p-3">
+              <h6 class="fw-bold text-dark mb-2">About Circlo</h6>
+              <p class="small text-muted mb-3">
+                A real-time global community platform powered by Cloud Firestore and Bootstrap. Users from across the globe connect, post, and share in real time.
+              </p>
+              <div class="d-flex align-items-center justify-content-between text-muted small pt-2 border-top">
+                <span>🟢 Network Active</span>
+                <span>v1.0.0</span>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- 3. MOBILE OFFCANVAS FOR GLOBAL LIVE CHAT                                 -->
+  <!-- ========================================================================= -->
+  <div class="offcanvas offcanvas-end rounded-start-4" tabindex="-1" id="globalChatOffcanvas" aria-labelledby="globalChatOffcanvasLabel">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title fw-bold" id="globalChatOffcanvasLabel">
+        <i class="bi bi-chat-quote-fill text-success me-2"></i>Live Global Chat
+      </h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-3">
+      <p class="text-muted small mb-2">Messages are synchronized in real-time across the world.</p>
+      <div id="chat-messages-container-mobile" class="flex-grow-1 overflow-auto mb-3" style="min-height: 250px;">
+        <!-- Syncs with chat -->
+      </div>
+      <!-- Mobile Chat Input -->
+      <form id="global-chat-form-mobile" class="d-flex gap-2 pt-2 border-top">
+        <input 
+          type="text" 
+          id="global-chat-input-mobile" 
+          class="form-control rounded-pill bg-light border-0 px-3" 
+          placeholder="Say something to the world..." 
+          required
+        >
+        <button type="submit" class="btn btn-primary rounded-circle px-3 py-2">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ========================================================================= -->
+  <!-- 4. MODALS (Create Post & Create Community)                                -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal: Create Post -->
+  <div class="modal fade" id="createPostModal" tabindex="-1" aria-labelledby="createPostModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow">
+        <div class="modal-header border-bottom px-4 pt-4 pb-3">
+          <h5 class="modal-title fw-bold" id="createPostModalLabel">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Create New Post
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="create-post-form">
+          <div class="modal-body px-4 py-3">
+            <div class="mb-3">
+              <label for="post-community-select" class="form-label small fw-semibold text-secondary">Choose Community</label>
+              <select class="form-select rounded-3" id="post-community-select" required>
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="post-title-input" class="form-label small fw-semibold text-secondary">Title</label>
+              <input type="text" class="form-control rounded-3" id="post-title-input" placeholder="Give your post an interesting title..." required>
+            </div>
+            <div class="mb-3">
+              <label for="post-content-input" class="form-label small fw-semibold text-secondary">Content</label>
+              <textarea class="form-control rounded-3" id="post-content-input" rows="4" placeholder="What's happening? Share details, thoughts, or questions..." required></textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="create-post-submit-btn" class="btn btn-primary rounded-pill px-4 fw-medium">
+              Publish Post
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create Community -->
+  <div class="modal fade" id="createCommunityModal" tabindex="-1" aria-labelledby="createCommunityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow">
+        <div class="modal-header border-bottom px-4 pt-4 pb-3">
+          <h5 class="modal-title fw-bold" id="createCommunityModalLabel">
+            <i class="bi bi-plus-circle text-primary me-2"></i>Create a New Community
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="create-community-form">
+          <div class="modal-body px-4 py-3">
+            <div class="mb-3">
+              <label for="community-name-input" class="form-label small fw-semibold text-secondary">Community Name</label>
+              <input type="text" class="form-control rounded-3" id="community-name-input" placeholder="e.g. Artificial Intelligence, Photography" required>
+            </div>
+            <div class="mb-3">
+              <label for="community-icon-input" class="form-label small fw-semibold text-secondary">Icon / Emoji</label>
+              <input type="text" class="form-control rounded-3" id="community-icon-input" placeholder="e.g. 🤖, 📸, 🚀" maxlength="4" value="🌐">
+            </div>
+            <div class="mb-3">
+              <label for="community-desc-input" class="form-label small fw-semibold text-secondary">Description</label>
+              <textarea class="form-control rounded-3" id="community-desc-input" rows="3" placeholder="What is this community about?"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-medium">
+              Create Community
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Toast Notification Container (for real-time feedback) -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container"></div>
+
+
+  <!-- ========================================================================= -->
+  <!-- 5. SCRIPTS (Firebase Compat, Bootstrap 5 JS, Circlo App)                 -->
+  <!-- ========================================================================= -->
+  <!-- Firebase Compat libraries (Compatible with file:/// and HTTP/HTTPS) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <!-- Bootstrap 5.3.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Circlo App Logic -->
+  <script src="./js/firebase-config.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/app.js"></script>
+
+  <!-- Application Bootstrap Init -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.initAuth) {
+        window.initAuth();
+      }
+    });
+  </script>
+
+</body>
 </html>
